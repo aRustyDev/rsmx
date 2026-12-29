@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Résumé match report</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/match_report.css">
+</head>
+<body>
+  <main>
+    <p id="status" role="status">Waiting for the fictional match report…</p>
+    <article id="report" hidden aria-labelledby="job-title">
+      <header>
+        <p class="brand"><span data-brand></span> · Fictional match report</p>
+        <h1 id="job-title"></h1>
+      </header>
+      <section class="requirement" aria-labelledby="requirement-heading">
+        <h2 id="requirement-heading">Job requirement</h2>
+        <p id="criterion"></p>
+      </section>
+      <section aria-labelledby="rankings-heading">
+        <h2 id="rankings-heading" class="rankings-heading">Ranked résumés</h2>
+        <p class="metric-note">Lower cosine distance indicates a closer match. Expand a result to see its evidence.</p>
+        <ol id="rankings"></ol>
+      </section>
+    </article>
+    <template id="candidate-template">
+      <li>
+        <details>
+          <summary><strong></strong><span class="distance"></span></summary>
+          <p class="evidence"></p>
+        </details>
+      </li>
+    </template>
+  </main>
+  <script src="../js/theme.js"></script>
+  <script src="../js/match_report.js"></script>
+</body>
+</html>

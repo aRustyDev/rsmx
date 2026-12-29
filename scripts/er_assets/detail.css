@@ -1,0 +1,51 @@
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }

@@ -1,0 +1,342 @@
+{
+  "groups": [
+    {
+      "slug": "ownership",
+      "title": "Ownership and sources",
+      "bounds": [
+        36,
+        48,
+        240,
+        420
+      ],
+      "tables": {
+        "users": {
+          "x": 60,
+          "y": 108,
+          "view": "ownership",
+          "kind": "operational"
+        },
+        "organizations": {
+          "x": 60,
+          "y": 204,
+          "view": "ownership",
+          "kind": "operational"
+        },
+        "source_documents": {
+          "x": 60,
+          "y": 300,
+          "view": "ownership",
+          "kind": "extracted"
+        },
+        "organization_industries": {
+          "x": 60,
+          "y": 396,
+          "view": "ownership",
+          "kind": "operational"
+        }
+      }
+    },
+    {
+      "slug": "postings",
+      "title": "Job postings",
+      "bounds": [
+        300,
+        48,
+        552,
+        420
+      ],
+      "tables": {
+        "job_postings": {
+          "x": 336,
+          "y": 108,
+          "view": "postings",
+          "kind": "operational"
+        },
+        "job_posting_versions": {
+          "x": 600,
+          "y": 108,
+          "view": "postings",
+          "kind": "extracted"
+        },
+        "job_sections": {
+          "x": 336,
+          "y": 228,
+          "view": "postings",
+          "kind": "extracted"
+        },
+        "job_locations": {
+          "x": 600,
+          "y": 228,
+          "view": "postings",
+          "kind": "extracted"
+        },
+        "job_criterion_skills": {
+          "x": 336,
+          "y": 348,
+          "view": "skills",
+          "kind": "analyzed"
+        },
+        "job_criteria": {
+          "x": 600,
+          "y": 348,
+          "view": "postings",
+          "kind": "extracted"
+        }
+      }
+    },
+    {
+      "slug": "matches",
+      "title": "Match results",
+      "bounds": [
+        876,
+        48,
+        336,
+        420
+      ],
+      "tables": {
+        "match_runs": {
+          "x": 936,
+          "y": 108,
+          "view": "matches",
+          "kind": "operational"
+        },
+        "criterion_matches": {
+          "x": 936,
+          "y": 228,
+          "view": "matches",
+          "kind": "analyzed"
+        },
+        "criterion_match_evidence": {
+          "x": 936,
+          "y": 348,
+          "view": "matches",
+          "kind": "analyzed"
+        },
+        "match_run_snapshots": {
+          "x": 936,
+          "y": 408,
+          "view": "matches",
+          "kind": "operational"
+        }
+      }
+    },
+    {
+      "slug": "experience",
+      "title": "Applicant history and skills",
+      "bounds": [
+        36,
+        504,
+        444,
+        636
+      ],
+      "tables": {
+        "positions": {
+          "x": 60,
+          "y": 564,
+          "view": "experience",
+          "kind": "extracted"
+        },
+        "position_responsibilities": {
+          "x": 60,
+          "y": 672,
+          "view": "experience",
+          "kind": "extracted"
+        },
+        "experience_items": {
+          "x": 60,
+          "y": 780,
+          "view": "experience",
+          "kind": "extracted"
+        },
+        "credentials": {
+          "x": 60,
+          "y": 912,
+          "view": "experience",
+          "kind": "extracted"
+        },
+        "skills": {
+          "x": 264,
+          "y": 696,
+          "view": "skills",
+          "kind": "operational"
+        },
+        "experience_skills": {
+          "x": 264,
+          "y": 852,
+          "view": "skills",
+          "kind": "analyzed"
+        }
+      }
+    },
+    {
+      "slug": "resumes",
+      "title": "Résumés",
+      "bounds": [
+        504,
+        504,
+        348,
+        636
+      ],
+      "tables": {
+        "resumes": {
+          "x": 528,
+          "y": 564,
+          "view": "resumes",
+          "kind": "operational"
+        },
+        "resume_versions": {
+          "x": 636,
+          "y": 648,
+          "view": "resumes",
+          "kind": "operational"
+        },
+        "resume_intros": {
+          "x": 528,
+          "y": 732,
+          "view": "resumes",
+          "kind": "operational"
+        },
+        "resume_version_bullets": {
+          "x": 636,
+          "y": 816,
+          "view": "resumes",
+          "kind": "operational"
+        },
+        "resume_bullets": {
+          "x": 528,
+          "y": 900,
+          "view": "bullet-sources",
+          "kind": "operational"
+        },
+        "resume_bullet_sources": {
+          "x": 528,
+          "y": 984,
+          "view": "bullet-sources",
+          "kind": "operational"
+        },
+        "resume_version_credentials": {
+          "x": 636,
+          "y": 1068,
+          "view": "resumes",
+          "kind": "operational"
+        }
+      }
+    },
+    {
+      "slug": "embeddings",
+      "title": "Embedding storage",
+      "bounds": [
+        876,
+        504,
+        336,
+        492
+      ],
+      "tables": {
+        "embedding_inputs": {
+          "x": 936,
+          "y": 564,
+          "view": "embeddings",
+          "kind": "operational"
+        },
+        "embedding_profiles": {
+          "x": 936,
+          "y": 684,
+          "view": "embeddings",
+          "kind": "operational"
+        },
+        "embedding_vectors_768": {
+          "x": 936,
+          "y": 804,
+          "view": "embeddings",
+          "kind": "operational"
+        },
+        "embedding_queue": {
+          "x": 936,
+          "y": 912,
+          "view": "embeddings",
+          "kind": "operational"
+        }
+      }
+    },
+    {
+      "slug": "operations",
+      "title": "Schema operations",
+      "bounds": [
+        876,
+        1020,
+        336,
+        120
+      ],
+      "tables": {
+        "schema_migrations": {
+          "x": 936,
+          "y": 1080,
+          "view": "ownership",
+          "kind": "operational"
+        }
+      }
+    }
+  ],
+  "routes": {
+    "fk-source_documents--users": [[60, 312], [48, 312], [48, 144], [60, 144]],
+    "fk-organizations--users": [[156, 204], [156, 156]],
+    "fk-organization_industries--organizations": [[60, 408], [36, 408], [36, 264], [72, 264], [72, 252]],
+    "fk-job_postings--users": [[336, 132], [252, 132]],
+    "fk-job_posting_versions--organizations": [[624, 156], [624, 192], [240, 192], [240, 204]],
+    "fk-job_posting_versions--source_documents": [[612, 156], [612, 168], [300, 168], [300, 312], [252, 312]],
+    "fk-job_posting_versions--job_postings": [[600, 132], [528, 132]],
+    "fk-job_locations--job_posting_versions": [[696, 228], [696, 156]],
+    "fk-job_sections--job_posting_versions": [[516, 228], [516, 216], [648, 216], [648, 156]],
+    "fk-job_criteria--organizations": [[624, 348], [624, 288], [564, 288], [564, 204], [264, 204], [264, 216], [252, 216]],
+    "fk-job_criteria--job_posting_versions": [[792, 360], [804, 360], [804, 144], [792, 144]],
+    "fk-positions--organizations": [[252, 576], [276, 576], [276, 240], [252, 240]],
+    "fk-positions--users": [[252, 588], [288, 588], [288, 144], [252, 144]],
+    "fk-position_responsibilities--positions": [[156, 672], [156, 612]],
+    "fk-experience_items--source_documents": [[252, 792], [480, 792], [480, 420], [300, 420], [300, 336], [252, 336]],
+    "fk-experience_items--positions": [[72, 780], [72, 732], [48, 732], [48, 600], [60, 600]],
+    "fk-experience_items--users": [[60, 792], [24, 792], [24, 132], [60, 132]],
+    "fk-credentials--source_documents": [[72, 912], [72, 840], [36, 840], [36, 540], [264, 540], [264, 360], [240, 360], [240, 348]],
+    "fk-credentials--organizations": [[252, 924], [468, 924], [468, 408], [312, 408], [312, 228], [252, 228]],
+    "fk-credentials--users": [[228, 960], [228, 1056], [1212, 1056], [1212, 24], [204, 24], [204, 108]],
+    "fk-job_criterion_skills--job_criteria": [[516, 348], [516, 336], [612, 336], [612, 348]],
+    "fk-job_criterion_skills--skills": [[336, 384], [324, 384], [324, 696]],
+    "fk-experience_skills--experience_items": [[264, 864], [240, 864], [240, 828]],
+    "fk-experience_skills--skills": [[360, 852], [360, 744]],
+    "fk-resume_intros--users": [[528, 744], [492, 744], [492, 408], [540, 408], [540, 312], [324, 312], [324, 120], [252, 120]],
+    "fk-resume_bullets--users": [[720, 936], [924, 936], [924, 984], [1188, 984], [1188, 84], [228, 84], [228, 108]],
+    "fk-resume_bullet_sources--experience_items": [[528, 996], [48, 996], [48, 816], [60, 816]],
+    "fk-resume_bullet_sources--resume_bullets": [[624, 984], [624, 948]],
+    "fk-resumes--users": [[528, 576], [516, 576], [516, 540], [576, 540], [576, 180], [240, 180], [240, 156]],
+    "fk-resume_versions--job_posting_versions": [[756, 648], [756, 408], [588, 408], [588, 204], [636, 204], [636, 156]],
+    "fk-resume_versions--resume_intros": [[708, 696], [708, 732]],
+    "fk-resume_versions--resumes": [[708, 648], [708, 612]],
+    "fk-resume_version_bullets--resume_bullets": [[708, 864], [708, 900]],
+    "fk-resume_version_bullets--resume_versions": [[732, 816], [732, 696]],
+    "fk-resume_version_credentials--credentials": [[636, 1080], [216, 1080], [216, 960]],
+    "fk-resume_version_credentials--resume_versions": [[828, 1080], [840, 1080], [840, 708], [816, 708], [816, 696]],
+    "fk-embedding_inputs--resume_versions": [[960, 612], [960, 648], [852, 648], [852, 672], [828, 672]],
+    "fk-embedding_inputs--resume_bullets": [[948, 612], [948, 636], [876, 636], [876, 912], [720, 912]],
+    "fk-embedding_inputs--resume_intros": [[984, 612], [984, 624], [744, 624], [744, 636], [624, 636], [624, 732]],
+    "fk-embedding_inputs--credentials": [[996, 612], [996, 672], [900, 672], [900, 888], [480, 888], [480, 936], [252, 936]],
+    "fk-embedding_inputs--experience_items": [[972, 612], [972, 660], [888, 660], [888, 804], [252, 804]],
+    "fk-embedding_inputs--position_responsibilities": [[936, 588], [732, 588], [732, 552], [300, 552], [300, 684], [252, 684]],
+    "fk-embedding_inputs--positions": [[936, 600], [732, 600], [732, 624], [240, 624], [240, 612]],
+    "fk-embedding_inputs--job_criteria": [[936, 576], [780, 576], [780, 396]],
+    "fk-embedding_inputs--job_sections": [[1008, 564], [1008, 468], [552, 468], [552, 264], [528, 264]],
+    "fk-embedding_inputs--job_posting_versions": [[948, 564], [948, 540], [828, 540], [828, 132], [792, 132]],
+    "fk-embedding_inputs--embedding_profiles": [[1032, 612], [1032, 684]],
+    "fk-embedding_inputs--users": [[1128, 576], [1140, 576], [1140, 36], [216, 36], [216, 108]],
+    "fk-embedding_vectors_768--embedding_inputs": [[1128, 816], [1140, 816], [1140, 600], [1128, 600]],
+    "fk-match_runs--job_posting_versions": [[936, 120], [840, 120], [840, 96], [780, 96], [780, 108]],
+    "fk-match_runs--embedding_profiles": [[1116, 156], [1116, 216], [1164, 216], [1164, 672], [1116, 672], [1116, 684]],
+    "fk-criterion_matches--job_criteria": [[936, 264], [816, 264], [816, 372], [792, 372]],
+    "fk-criterion_matches--match_runs": [[1032, 228], [1032, 156]],
+    "fk-criterion_match_evidence--credentials": [[1116, 348], [1116, 336], [1152, 336], [1152, 972], [240, 972], [240, 960]],
+    "fk-criterion_match_evidence--experience_items": [[1104, 348], [1104, 324], [1176, 324], [1176, 1068], [852, 1068], [852, 1128], [24, 1128], [24, 804], [60, 804]],
+    "fk-criterion_match_evidence--criterion_matches": [[1032, 348], [1032, 276]],
+    "fk-embedding_queue--resume_versions": [[936, 924], [852, 924], [852, 684], [828, 684]],
+    "fk-embedding_queue--job_criteria": [[948, 912], [948, 864], [864, 864], [864, 612], [768, 612], [768, 396]],
+    "fk-embedding_queue--users": [[1128, 924], [1200, 924], [1200, 96], [852, 96], [852, 72], [408, 72], [408, 96], [240, 96], [240, 108]],
+    "fk-match_run_snapshots--match_runs": [[936, 420], [924, 420], [924, 144], [936, 144]]
+  }
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Experience rankings</title>
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/experience_report.css">
+</head>
+<body>
+  <main>
+    <p id="status" role="status">Waiting for the fictional experience report…</p>
+    <article id="report" hidden aria-labelledby="report-heading">
+      <header>
+        <p class="brand"><span data-brand></span> · Fictional experience report</p>
+        <h1 id="report-heading">Experience rankings</h1>
+      </header>
+      <section class="criterion" aria-labelledby="criterion-heading">
+        <h2 id="criterion-heading">Job criterion · <span id="job-title"></span></h2>
+        <p id="criterion"></p>
+        <p id="profile"></p>
+      </section>
+      <p class="metric-note" id="metric-note">Exact cosine distance, shown to six decimal places. Lower is closer.</p>
+      <ol id="rankings" aria-label="Ranked experience entries" aria-describedby="metric-note"></ol>
+    </article>
+    <template id="experience-row">
+      <li>
+        <div class="row">
+          <p class="entry"></p>
+          <data class="distance"></data>
+        </div>
+      </li>
+    </template>
+  </main>
+  <script src="../js/theme.js"></script>
+  <script src="../js/experience_report.js"></script>
+</body>
+</html>

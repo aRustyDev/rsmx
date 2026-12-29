@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Applicant history · rsmx</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --paper: #f5f5f5;
+  --paper-2: #ececec;
+  --ink: #2d3142;
+  --muted: #4f5d75;
+  --rule: rgba(45,49,66,.12);
+  --rule-solid: #bfc0c0;
+  --accent: #eb6c36;
+  --accent-tint: rgba(235,108,54,.08);
+  --link: #2e5aa8;
+  --sans: 'Geist', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+main { width: min(100% - 64px, 1232px); margin: auto; }
+.page-header { padding: 44px 0 20px; border-bottom: 1px solid var(--rule-solid); }
+.brand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.eyebrow { font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.brand-line a { font: 500 11px/1.4 var(--mono); }
+h1 { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; }
+.deck { max-width: 670px; margin-top: 14px; color: var(--muted); }
+.metrics { display: flex; gap: 24px; margin-top: 16px; font: 500 11px/1.5 var(--mono); }
+.metrics span + span::before { content: '·'; margin-right: 24px; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 0; }
+nav a { display: inline-block; color: var(--ink); text-decoration-color: var(--rule-solid); font-weight: 500; padding: 5px 0; }
+nav a:hover { color: var(--link); text-decoration-color: var(--link); }
+.panel, .key-index { scroll-margin-top: 24px; margin-bottom: 46px; }
+.section-heading { margin-bottom: 12px; padding-top: 14px; }
+.section-heading h2 { font: 400 30px/1.1 var(--serif); margin-bottom: 4px; }
+.section-heading p { color: var(--muted); max-width: 840px; }
+.diagram-container { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--rule-solid); border-radius: 8px; background: var(--paper-2); }
+svg { display: block; width: 100%; }
+svg text { fill: var(--ink); }
+.canvas { fill: var(--paper-2); }
+.node-bg { fill: var(--paper); stroke: var(--rule-solid); }
+.head-band, .type-tag, .key-chip { fill: var(--paper-2); }
+.focus-band { fill: var(--accent-tint); }
+.alternate { fill: var(--ink); opacity: .02; }
+.hairline { stroke: var(--rule-solid); fill: none; }
+.node-name, .column-name { font: 12px var(--sans); }
+.node-name { font-weight: 600; }
+.node-link:hover text, .node-link:focus-visible text { fill: var(--link); text-decoration: underline; }
+.sql-type { font: 9px var(--mono); fill: var(--muted); }
+.tag-text, .key-text, .cardinality, .action, .legend { font: 8px var(--mono); }
+.tag-text, .action, .legend { fill: var(--muted); }
+.tag-text { letter-spacing: .08em; font-weight: 600; }
+.cardinality { font-weight: 600; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.end-circle { fill: var(--paper-2); stroke: var(--muted); }
+.end-mark { fill: none; stroke: var(--muted); }
+.wire.optional { stroke-dasharray: 5 4; }
+.wire.focus-wire { stroke: var(--accent); stroke-width: 1.6; }
+.focus-action { font-weight: 600; fill: var(--ink); }
+.label-mask { fill: var(--paper-2); }
+.register-notes { color: var(--muted); margin: 8px 0 18px; max-width: 920px; }
+.table-entry { border-top: 1px solid var(--rule-solid); padding: 14px 0 18px; scroll-margin-top: 18px; }
+.table-entry:target, .relation:target { background: var(--accent-tint); }
+.table-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 0 8px; }
+.table-header h3 { font-weight: 600; font-size: 15px; }
+.table-header h3 code { font-size: .92em; }
+.table-header p { color: var(--muted); font-size: 12px; }
+.table-header strong { color: var(--ink); }
+.relationships { list-style: none; margin: 10px 0 0; padding: 0; }
+.relation { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(100px, .55fr) minmax(0, 1.32fr) 94px; gap: 10px 20px; align-items: center; padding: 10px 8px; border-top: 1px solid var(--rule); }
+.from, .to, .delete { min-width: 0; }
+.from > code, .to > code, .delete > code { display: block; }
+.to > code { color: var(--muted); }
+.relation-cardinality { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-line { border-top: 1px solid var(--muted); flex: 1; min-width: 10px; }
+.link-line.is-optional { border-top-style: dashed; }
+details { padding: 4px 8px 0; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: max-content; max-width: 100%; font-weight: 500; }
+.count { padding-left: 3px; font: 10px var(--mono); }
+.column-register { padding-top: 8px; display: grid; gap: 5px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr)); }
+.col-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.col-detail dt { color: var(--ink); }
+footer { padding: 18px 0 36px; border-top: 1px solid var(--rule-solid); }
+@media (max-width: 680px) {
+  main { width: calc(100% - 32px); }
+  .page-header { padding-top: 26px; }
+  h1 { font-size: 40px; }
+  .panel, .key-index { margin-bottom: 32px; }
+  .relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+  .from { grid-column: 1; grid-row: 1; }
+  .to { grid-column: 2; grid-row: 1; }
+  .relation-cardinality { grid-column: 1; grid-row: 2; }
+  .delete { grid-column: 2; grid-row: 2; }
+}
+@media print {
+  main { width: 100%; }
+  nav { display: none; }
+  .panel { break-inside: avoid; }
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0 !important; }
+}
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }
+  </style>
+</head>
+<body>
+<main id="top">
+
+  <header class="page-header">
+    <div class="spoke-header"><a href="rsmx-er.html">← Schema overview</a><a href="../../data/schema/schema.sql"><code>schema.sql</code></a></div>
+    <h1 id="detail-heading">Applicant history</h1>
+    <p class="detail-subtitle">A position can carry expected duties and reported experience. A credential can name its issuer independently.</p>
+  </header>
+  <nav class="context-links" aria-label="On this page"><a href="#experience">Diagram</a><a href="#key-index">Key reference</a></nav>
+  <section class="panel" id="experience" aria-labelledby="detail-heading">
+  <div class="diagram-container" tabindex="0" role="region" aria-label="Applicant history diagram">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1192 624" style="min-width: 1192px"
+         role="img" aria-labelledby="rsmx-schema-experience-title rsmx-schema-experience-desc">
+      <title id="rsmx-schema-experience-title">Applicant history</title>
+      <desc id="rsmx-schema-experience-desc">A position can carry expected duties and reported experience. A credential can name its issuer independently.</desc>
+      <rect class="canvas" x="0" y="0" width="1192" height="624"/>
+      <g data-link="fk-positions--organizations"><title>positions (user_id, organization_id) references organizations (user_id, id). On delete NO ACTION.</title><path class="wire optional" d="M 456 112 L 388 112 Q 380 112 380 120 L 380 176 Q 380 184 372 184 L 304 184"/><path class="end-mark" d="M 452 108 L 446 112 L 452 116"/><circle class="end-circle" cx="439" cy="112" r="3.3"/><path class="end-mark" d="M 308 180 V 188"/><circle class="end-circle" cx="318" cy="184" r="3.3"/></g>
+<g data-link="fk-credentials--organizations"><title>credentials (user_id, issuer_organization_id) references organizations (user_id, id). On delete NO ACTION.</title><path class="wire optional" d="M 456 364 L 388 364 Q 380 364 380 356 L 380 208 Q 380 200 372 200 L 304 200"/><path class="end-mark" d="M 452 360 L 446 364 L 452 368"/><circle class="end-circle" cx="439" cy="364" r="3.3"/><path class="end-mark" d="M 308 196 V 204"/><circle class="end-circle" cx="318" cy="200" r="3.3"/></g>
+<g data-link="fk-position_responsibilities--positions"><title>position_responsibilities (user_id, position_id) references positions (user_id, id). On delete CASCADE.</title><path class="wire focus-wire" d="M 872 136 L 804 136 Q 796 136 796 128 L 796 88 Q 796 80 788 80 L 720 80"/><path class="end-mark" d="M 868 132 L 862 136 L 868 140"/><circle class="end-circle" cx="855" cy="136" r="3.3"/><path class="end-mark" d="M 724 76 V 84"/><path class="end-mark" d="M 734 76 V 84"/></g>
+<g data-link="fk-experience_items--positions"><title>experience_items (user_id, position_id) references positions (user_id, id). On delete NO ACTION.</title><path class="wire optional" d="M 872 308 L 792 308 Q 784 308 784 300 L 784 104 Q 784 96 776 96 L 720 96"/><path class="end-mark" d="M 868 304 L 862 308 L 868 312"/><circle class="end-circle" cx="855" cy="308" r="3.3"/><path class="end-mark" d="M 724 92 V 100"/><circle class="end-circle" cx="734" cy="96" r="3.3"/></g>
+<rect class="label-mask" x="388" y="142" width="57.1" height="12" rx="2"/>
+<text class="action" x="416.55" y="151" text-anchor="middle">NO ACTION</text>
+<rect class="label-mask" x="388" y="276" width="57.1" height="12" rx="2"/>
+<text class="action" x="416.55" y="285" text-anchor="middle">NO ACTION</text>
+<rect class="label-mask" x="810.35" y="116" width="47.3" height="12" rx="2"/>
+<text class="action" x="834" y="125" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="792" y="196" width="57.1" height="12" rx="2"/>
+<text class="action" x="820.55" y="205" text-anchor="middle">NO ACTION</text>
+<g class="node" data-node="organizations"><title>organizations</title>
+<rect class="node-bg" x="40" y="144" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 41 180 V 150 Q 41 145 46 145 H 298 Q 303 145 303 150 V 180 Z"/>
+<path class="hairline" d="M 40 180 H 304"/>
+<rect class="type-tag" x="52" y="154" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="165" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-organizations"><text class="node-name" x="102" y="167">organizations</text></a>
+<text class="column-name" x="52" y="196">id</text>
+<text class="sql-type" x="292" y="196" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="185" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="195" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="204" width="262" height="24"/>
+<text class="column-name" x="52" y="220">user_id</text>
+<text class="sql-type" x="292" y="220" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="209" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="219" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="244">name</text>
+<text class="sql-type" x="292" y="244" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="positions"><title>positions</title>
+<rect class="node-bg" x="456" y="40" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 457 76 V 46 Q 457 41 462 41 H 714 Q 719 41 719 46 V 76 Z"/>
+<path class="hairline" d="M 456 76 H 720"/>
+<a class="node-link index-link" href="#indexes-positions" aria-label="1 declared index for positions"><rect class="type-tag" x="468" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="61" text-anchor="middle">1 IDX</text></a>
+<a class="node-link" href="#keys-positions"><text class="node-name" x="518" y="63">positions</text></a>
+<text class="column-name" x="468" y="92">id</text>
+<text class="sql-type" x="708" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="81" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="91" text-anchor="middle">PK</text>
+<rect class="alternate" x="457" y="100" width="262" height="24"/>
+<text class="column-name" x="468" y="116">organization_id</text>
+<text class="sql-type" x="708" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="105" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="115" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="140">title</text>
+<text class="sql-type" x="708" y="140" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="148" width="262" height="24"/>
+<text class="column-name" x="468" y="164">start_date</text>
+<text class="sql-type" x="708" y="164" text-anchor="end">TEXT</text>
+<text class="column-name" x="468" y="188">end_date</text>
+<text class="sql-type" x="708" y="188" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="196" width="262" height="24"/>
+<text class="column-name" x="468" y="212">user_id</text>
+<text class="sql-type" x="708" y="212" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="201" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="211" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="236">career_track</text>
+<text class="sql-type" x="708" y="236" text-anchor="end">TEXT</text>
+<a class="node-link" href="#keys-positions"><text class="sql-type" x="468" y="260">+ 3 more columns · table details</text></a>
+</g>
+<g class="node" data-node="credentials"><title>credentials</title>
+<rect class="node-bg" x="456" y="292" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 457 328 V 298 Q 457 293 462 293 H 714 Q 719 293 719 298 V 328 Z"/>
+<path class="hairline" d="M 456 328 H 720"/>
+<a class="node-link index-link" href="#indexes-credentials" aria-label="1 declared index for credentials"><rect class="type-tag" x="468" y="302" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="313" text-anchor="middle">1 IDX</text></a>
+<a class="node-link" href="#keys-credentials"><text class="node-name" x="518" y="315">credentials</text></a>
+<text class="column-name" x="468" y="344">id</text>
+<text class="sql-type" x="708" y="344" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="333" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="343" text-anchor="middle">PK</text>
+<rect class="alternate" x="457" y="352" width="262" height="24"/>
+<text class="column-name" x="468" y="368" textLength="127" lengthAdjust="spacingAndGlyphs">issuer_organization_id</text>
+<text class="sql-type" x="708" y="368" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="357" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="367" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="392">source_document_id</text>
+<text class="sql-type" x="708" y="392" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="381" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="391" text-anchor="middle">FK</text>
+<rect class="alternate" x="457" y="400" width="262" height="24"/>
+<text class="column-name" x="468" y="416">kind</text>
+<text class="sql-type" x="708" y="416" text-anchor="end">TEXT</text>
+<text class="column-name" x="468" y="440">name</text>
+<text class="sql-type" x="708" y="440" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="448" width="262" height="24"/>
+<text class="column-name" x="468" y="464">expires_on</text>
+<text class="sql-type" x="708" y="464" text-anchor="end">TEXT</text>
+<text class="column-name" x="468" y="488">user_id</text>
+<text class="sql-type" x="708" y="488" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="477" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="487" text-anchor="middle">FK</text>
+<a class="node-link" href="#keys-credentials"><text class="sql-type" x="468" y="512">+ 5 more columns · table details</text></a>
+</g>
+<g class="node" data-node="position_responsibilities"><title>position_responsibilities</title>
+<rect class="node-bg" x="872" y="40" width="264" height="156" rx="6"/>
+<path class="head-band focus-band" d="M 873 76 V 46 Q 873 41 878 41 H 1130 Q 1135 41 1135 46 V 76 Z"/>
+<path class="hairline" d="M 872 76 H 1136"/>
+<rect class="type-tag" x="884" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="61" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-position_responsibilities"><text class="node-name" x="934" y="63">position_responsibilities</text></a>
+<text class="column-name" x="884" y="92">id</text>
+<text class="sql-type" x="1124" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="81" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="91" text-anchor="middle">PK</text>
+<rect class="alternate" x="873" y="100" width="262" height="24"/>
+<text class="column-name" x="884" y="116">user_id</text>
+<text class="sql-type" x="1124" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="105" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="115" text-anchor="middle">FK</text>
+<text class="column-name" x="884" y="140">position_id</text>
+<text class="sql-type" x="1124" y="140" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="129" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="139" text-anchor="middle">FK</text>
+<rect class="alternate" x="873" y="148" width="262" height="24"/>
+<text class="column-name" x="884" y="164">ordinal</text>
+<text class="sql-type" x="1124" y="164" text-anchor="end">INTEGER</text>
+<text class="column-name" x="884" y="188">content</text>
+<text class="sql-type" x="1124" y="188" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="experience_items"><title>experience_items</title>
+<rect class="node-bg" x="872" y="236" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 873 272 V 242 Q 873 237 878 237 H 1130 Q 1135 237 1135 242 V 272 Z"/>
+<path class="hairline" d="M 872 272 H 1136"/>
+<a class="node-link index-link" href="#indexes-experience_items" aria-label="1 declared index for experience_items"><rect class="type-tag" x="884" y="246" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="257" text-anchor="middle">1 IDX</text></a>
+<a class="node-link" href="#keys-experience_items"><text class="node-name" x="934" y="259">experience_items</text></a>
+<text class="column-name" x="884" y="288">id</text>
+<text class="sql-type" x="1124" y="288" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="277" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="287" text-anchor="middle">PK</text>
+<rect class="alternate" x="873" y="296" width="262" height="24"/>
+<text class="column-name" x="884" y="312">position_id</text>
+<text class="sql-type" x="1124" y="312" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="301" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="311" text-anchor="middle">FK</text>
+<text class="column-name" x="884" y="336">source_document_id</text>
+<text class="sql-type" x="1124" y="336" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="325" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="335" text-anchor="middle">FK</text>
+<rect class="alternate" x="873" y="344" width="262" height="24"/>
+<text class="column-name" x="884" y="360">kind</text>
+<text class="sql-type" x="1124" y="360" text-anchor="end">TEXT</text>
+<text class="column-name" x="884" y="384">content</text>
+<text class="sql-type" x="1124" y="384" text-anchor="end">TEXT</text>
+<rect class="alternate" x="873" y="392" width="262" height="24"/>
+<text class="column-name" x="884" y="408">confirmed_at</text>
+<text class="sql-type" x="1124" y="408" text-anchor="end">TEXT</text>
+<text class="column-name" x="884" y="432">user_id</text>
+<text class="sql-type" x="1124" y="432" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="421" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="431" text-anchor="middle">FK</text>
+<a class="node-link" href="#keys-experience_items"><text class="sql-type" x="884" y="456">+ 4 more columns · table details</text></a>
+</g>
+<path class="hairline" d="M 40 560 H 1152"/>
+<text class="legend" x="40" y="584">PK · Primary key</text>
+<text class="legend" x="158" y="584">FK · Foreign key</text>
+<text class="legend" x="276" y="584">UQ · Unique column</text>
+<text class="legend" x="827" y="584">Dashed · Nullable FK</text>
+<text class="legend" x="1001" y="584">Action · On delete</text>
+<path class="wire" d="M 418 581 h 32"/>
+<path class="end-mark" d="M 422 577 V 585"/><path class="end-mark" d="M 432 577 V 585"/>
+<text class="legend" x="459" y="584">Exactly one</text>
+<path class="wire" d="M 545 581 h 32"/>
+<path class="end-mark" d="M 549 577 V 585"/><circle class="end-circle" cx="559" cy="581" r="3.3"/>
+<text class="legend" x="586" y="584">Zero or one</text>
+<path class="wire" d="M 676 581 h 32"/>
+<path class="end-mark" d="M 680 577 L 686 581 L 680 585"/><circle class="end-circle" cx="693" cy="581" r="3.3"/>
+<text class="legend" x="717" y="584">Zero or more</text>
+    </svg>
+  </div>
+
+  </section>
+  <section class="key-index" id="key-index" aria-labelledby="key-index-heading">
+    <div class="section-heading">
+      <h2 id="key-index-heading">Key reference</h2>
+      <p>Each relationship reads from child to parent. The left count is children per parent. The right count is parents per child.</p>
+      <p>Select an IDX badge to see the table’s explicitly declared indexes.</p>
+    </div>
+
+  <article class="table-entry" id="keys-positions" data-table="positions" data-pk="id">
+    <header class="table-header">
+      <h3><code>positions</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-positions--users" data-source="positions" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-positions--organizations" data-source="positions" data-target="organizations"
+            data-local="user_id,organization_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, organization_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-organizations"><code>organizations</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">10</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="organization_id"><dt><code>organization_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="title"><dt><code>title</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="career_track"><dt><code>career_<wbr>track</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="seniority_label"><dt><code>seniority_<wbr>label</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="summary"><dt><code>summary</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="start_date"><dt><code>start_<wbr>date</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="end_date"><dt><code>end_<wbr>date</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="is_current"><dt><code>is_<wbr>current</code></dt><dd><code>INTEGER</code> · nullable</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-positions" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>positions_<wbr>by_<wbr>organization</code></dt>
+          <dd><code>(user_id, organization_id)</code></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  <article class="table-entry" id="keys-position_responsibilities" data-table="position_responsibilities" data-pk="id">
+    <header class="table-header">
+      <h3><code>position_responsibilities</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id) · (user_id, position_id, ordinal)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-position_responsibilities--positions" data-source="position_responsibilities" data-target="positions"
+            data-local="user_id,position_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, position_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-positions"><code>positions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">5</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="position_id"><dt><code>position_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="ordinal"><dt><code>ordinal</code></dt><dd><code>INTEGER</code> · required</dd></div><div class="col-detail" data-column="content"><dt><code>content</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-experience_items" data-table="experience_items" data-pk="id">
+    <header class="table-header">
+      <h3><code>experience_items</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-experience_items--users" data-source="experience_items" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-experience_items--positions" data-source="experience_items" data-target="positions"
+            data-local="user_id,position_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, position_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="#keys-positions"><code>positions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li>
+        <li class="relation" id="fk-experience_items--source_documents" data-source="experience_items" data-target="source_documents"
+            data-local="user_id,source_document_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, source_document_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-source_documents"><code>source_documents</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">11</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="position_id"><dt><code>position_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="kind"><dt><code>kind</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="content"><dt><code>content</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="start_date"><dt><code>start_<wbr>date</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="end_date"><dt><code>end_<wbr>date</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="source_document_id"><dt><code>source_<wbr>document_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="source_start"><dt><code>source_<wbr>start</code></dt><dd><code>INTEGER</code> · nullable</dd></div><div class="col-detail" data-column="source_end"><dt><code>source_<wbr>end</code></dt><dd><code>INTEGER</code> · nullable</dd></div><div class="col-detail" data-column="confirmed_at"><dt><code>confirmed_<wbr>at</code></dt><dd><code>TEXT</code> · nullable</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-experience_items" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>experience_<wbr>items_<wbr>by_<wbr>position</code></dt>
+          <dd><code>(user_id, position_id)</code></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  <article class="table-entry" id="keys-credentials" data-table="credentials" data-pk="id">
+    <header class="table-header">
+      <h3><code>credentials</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-credentials--users" data-source="credentials" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-credentials--organizations" data-source="credentials" data-target="organizations"
+            data-local="user_id,issuer_organization_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, issuer_organization_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-organizations"><code>organizations</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li>
+        <li class="relation" id="fk-credentials--source_documents" data-source="credentials" data-target="source_documents"
+            data-local="user_id,source_document_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, source_document_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-source_documents"><code>source_documents</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">12</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="issuer_organization_id"><dt><code>issuer_<wbr>organization_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="kind"><dt><code>kind</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="name"><dt><code>name</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="credential_key"><dt><code>credential_<wbr>key</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="description"><dt><code>description</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="issued_on"><dt><code>issued_<wbr>on</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="expires_on"><dt><code>expires_<wbr>on</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="status"><dt><code>status</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="source_document_id"><dt><code>source_<wbr>document_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="confirmed_at"><dt><code>confirmed_<wbr>at</code></dt><dd><code>TEXT</code> · nullable</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-credentials" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>credentials_<wbr>by_<wbr>key</code></dt>
+          <dd><code>(user_id, kind, credential_key)</code></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  </section>
+  <footer><a href="rsmx-er.html">← Schema overview</a></footer>
+</main>
+
+</body>
+</html>

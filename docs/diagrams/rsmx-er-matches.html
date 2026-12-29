@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criterion matching · rsmx</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --paper: #f5f5f5;
+  --paper-2: #ececec;
+  --ink: #2d3142;
+  --muted: #4f5d75;
+  --rule: rgba(45,49,66,.12);
+  --rule-solid: #bfc0c0;
+  --accent: #eb6c36;
+  --accent-tint: rgba(235,108,54,.08);
+  --link: #2e5aa8;
+  --sans: 'Geist', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+main { width: min(100% - 64px, 1232px); margin: auto; }
+.page-header { padding: 44px 0 20px; border-bottom: 1px solid var(--rule-solid); }
+.brand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.eyebrow { font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.brand-line a { font: 500 11px/1.4 var(--mono); }
+h1 { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; }
+.deck { max-width: 670px; margin-top: 14px; color: var(--muted); }
+.metrics { display: flex; gap: 24px; margin-top: 16px; font: 500 11px/1.5 var(--mono); }
+.metrics span + span::before { content: '·'; margin-right: 24px; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 0; }
+nav a { display: inline-block; color: var(--ink); text-decoration-color: var(--rule-solid); font-weight: 500; padding: 5px 0; }
+nav a:hover { color: var(--link); text-decoration-color: var(--link); }
+.panel, .key-index { scroll-margin-top: 24px; margin-bottom: 46px; }
+.section-heading { margin-bottom: 12px; padding-top: 14px; }
+.section-heading h2 { font: 400 30px/1.1 var(--serif); margin-bottom: 4px; }
+.section-heading p { color: var(--muted); max-width: 840px; }
+.diagram-container { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--rule-solid); border-radius: 8px; background: var(--paper-2); }
+svg { display: block; width: 100%; }
+svg text { fill: var(--ink); }
+.canvas { fill: var(--paper-2); }
+.node-bg { fill: var(--paper); stroke: var(--rule-solid); }
+.head-band, .type-tag, .key-chip { fill: var(--paper-2); }
+.focus-band { fill: var(--accent-tint); }
+.alternate { fill: var(--ink); opacity: .02; }
+.hairline { stroke: var(--rule-solid); fill: none; }
+.node-name, .column-name { font: 12px var(--sans); }
+.node-name { font-weight: 600; }
+.node-link:hover text, .node-link:focus-visible text { fill: var(--link); text-decoration: underline; }
+.sql-type { font: 9px var(--mono); fill: var(--muted); }
+.tag-text, .key-text, .cardinality, .action, .legend { font: 8px var(--mono); }
+.tag-text, .action, .legend { fill: var(--muted); }
+.tag-text { letter-spacing: .08em; font-weight: 600; }
+.cardinality { font-weight: 600; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.end-circle { fill: var(--paper-2); stroke: var(--muted); }
+.end-mark { fill: none; stroke: var(--muted); }
+.wire.optional { stroke-dasharray: 5 4; }
+.wire.focus-wire { stroke: var(--accent); stroke-width: 1.6; }
+.focus-action { font-weight: 600; fill: var(--ink); }
+.label-mask { fill: var(--paper-2); }
+.register-notes { color: var(--muted); margin: 8px 0 18px; max-width: 920px; }
+.table-entry { border-top: 1px solid var(--rule-solid); padding: 14px 0 18px; scroll-margin-top: 18px; }
+.table-entry:target, .relation:target { background: var(--accent-tint); }
+.table-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 0 8px; }
+.table-header h3 { font-weight: 600; font-size: 15px; }
+.table-header h3 code { font-size: .92em; }
+.table-header p { color: var(--muted); font-size: 12px; }
+.table-header strong { color: var(--ink); }
+.relationships { list-style: none; margin: 10px 0 0; padding: 0; }
+.relation { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(100px, .55fr) minmax(0, 1.32fr) 94px; gap: 10px 20px; align-items: center; padding: 10px 8px; border-top: 1px solid var(--rule); }
+.from, .to, .delete { min-width: 0; }
+.from > code, .to > code, .delete > code { display: block; }
+.to > code { color: var(--muted); }
+.relation-cardinality { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-line { border-top: 1px solid var(--muted); flex: 1; min-width: 10px; }
+.link-line.is-optional { border-top-style: dashed; }
+details { padding: 4px 8px 0; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: max-content; max-width: 100%; font-weight: 500; }
+.count { padding-left: 3px; font: 10px var(--mono); }
+.column-register { padding-top: 8px; display: grid; gap: 5px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr)); }
+.col-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.col-detail dt { color: var(--ink); }
+footer { padding: 18px 0 36px; border-top: 1px solid var(--rule-solid); }
+@media (max-width: 680px) {
+  main { width: calc(100% - 32px); }
+  .page-header { padding-top: 26px; }
+  h1 { font-size: 40px; }
+  .panel, .key-index { margin-bottom: 32px; }
+  .relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+  .from { grid-column: 1; grid-row: 1; }
+  .to { grid-column: 2; grid-row: 1; }
+  .relation-cardinality { grid-column: 1; grid-row: 2; }
+  .delete { grid-column: 2; grid-row: 2; }
+}
+@media print {
+  main { width: 100%; }
+  nav { display: none; }
+  .panel { break-inside: avoid; }
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0 !important; }
+}
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }
+  </style>
+</head>
+<body>
+<main id="top">
+
+  <header class="page-header">
+    <div class="spoke-header"><a href="rsmx-er.html">← Schema overview</a><a href="../../data/schema/schema.sql"><code>schema.sql</code></a></div>
+    <h1 id="detail-heading">Criterion matching</h1>
+    <p class="detail-subtitle">Match runs tie criterion outcomes to evidence and can store a snapshot for offline replay.</p>
+  </header>
+  <nav class="context-links" aria-label="On this page"><a href="#matches">Diagram</a><a href="#key-index">Key reference</a></nav>
+  <section class="panel" id="matches" aria-labelledby="detail-heading">
+  <div class="diagram-container" tabindex="0" role="region" aria-label="Criterion matching diagram">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1192 668" style="min-width: 1192px"
+         role="img" aria-labelledby="rsmx-schema-matches-title rsmx-schema-matches-desc">
+      <title id="rsmx-schema-matches-title">Criterion matching</title>
+      <desc id="rsmx-schema-matches-desc">Match runs tie criterion outcomes to evidence and can store a snapshot for offline replay.</desc>
+      <rect class="canvas" x="0" y="0" width="1192" height="668"/>
+      <g data-link="fk-criterion_matches--match_runs"><title>criterion_matches (user_id, match_run_id, job_posting_version_id) references match_runs (user_id, id, job_posting_version_id). On delete CASCADE.</title><path class="wire" d="M 456 228 L 388 228 Q 380 228 380 236 L 380 324 Q 380 332 372 332 L 304 332"/><path class="end-mark" d="M 452 224 L 446 228 L 452 232"/><circle class="end-circle" cx="439" cy="228" r="3.3"/><path class="end-mark" d="M 308 328 V 336"/><path class="end-mark" d="M 318 328 V 336"/></g>
+<g data-link="fk-match_run_snapshots--match_runs"><title>match_run_snapshots (user_id, match_run_id, job_posting_version_id) references match_runs (user_id, id, job_posting_version_id). On delete CASCADE.</title><path class="wire" d="M 456 432 L 388 432 Q 380 432 380 424 L 380 356 Q 380 348 372 348 L 304 348"/><path class="end-mark" d="M 452 428 V 436"/><circle class="end-circle" cx="442" cy="432" r="3.3"/><path class="end-mark" d="M 308 344 V 352"/><path class="end-mark" d="M 318 344 V 352"/></g>
+<g data-link="fk-criterion_matches--job_criteria"><title>criterion_matches (user_id, job_posting_version_id, criterion_id) references job_criteria (user_id, job_posting_version_id, id). On delete CASCADE.</title><path class="wire" d="M 456 204 L 388 204 Q 380 204 380 196 L 380 96 Q 380 88 372 88 L 304 88"/><path class="end-mark" d="M 452 200 L 446 204 L 452 208"/><circle class="end-circle" cx="439" cy="204" r="3.3"/><path class="end-mark" d="M 308 84 V 92"/><path class="end-mark" d="M 318 84 V 92"/></g>
+<g data-link="fk-criterion_match_evidence--criterion_matches"><title>criterion_match_evidence (user_id, match_run_id, criterion_id) references criterion_matches (user_id, match_run_id, criterion_id). On delete CASCADE.</title><path class="wire focus-wire" d="M 872 228 L 804 228 Q 796 228 796 220 L 796 212 Q 796 204 788 204 L 720 204"/><path class="end-mark" d="M 868 224 L 862 228 L 868 232"/><circle class="end-circle" cx="855" cy="228" r="3.3"/><path class="end-mark" d="M 724 200 V 208"/><path class="end-mark" d="M 734 200 V 208"/></g>
+<rect class="label-mask" x="388" y="274" width="47.3" height="12" rx="2"/>
+<text class="action" x="411.65" y="283" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="388" y="384" width="47.3" height="12" rx="2"/>
+<text class="action" x="411.65" y="393" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="388" y="140" width="47.3" height="12" rx="2"/>
+<text class="action" x="411.65" y="149" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="810.35" y="208" width="47.3" height="12" rx="2"/>
+<text class="action" x="834" y="217" text-anchor="middle">CASCADE</text>
+<g class="node" data-node="job_criteria"><title>job_criteria</title>
+<rect class="node-bg" x="40" y="40" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 41 76 V 46 Q 41 41 46 41 H 298 Q 303 41 303 46 V 76 Z"/>
+<path class="hairline" d="M 40 76 H 304"/>
+<rect class="type-tag" x="52" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="61" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-job_criteria"><text class="node-name" x="102" y="63">job_criteria</text></a>
+<text class="column-name" x="52" y="92">id</text>
+<text class="sql-type" x="292" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="81" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="91" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="100" width="262" height="24"/>
+<text class="column-name" x="52" y="116" textLength="127" lengthAdjust="spacingAndGlyphs">job_posting_version_id</text>
+<text class="sql-type" x="292" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="105" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="115" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="140" textLength="127" lengthAdjust="spacingAndGlyphs">credential_issuer_id</text>
+<text class="sql-type" x="292" y="140" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="129" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="139" text-anchor="middle">FK</text>
+<rect class="alternate" x="41" y="148" width="262" height="24"/>
+<text class="column-name" x="52" y="164">kind</text>
+<text class="sql-type" x="292" y="164" text-anchor="end">TEXT</text>
+<text class="column-name" x="52" y="188">priority</text>
+<text class="sql-type" x="292" y="188" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="196" width="262" height="24"/>
+<text class="column-name" x="52" y="212">content</text>
+<text class="sql-type" x="292" y="212" text-anchor="end">TEXT</text>
+<text class="column-name" x="52" y="236">user_id</text>
+<text class="sql-type" x="292" y="236" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="225" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="235" text-anchor="middle">FK</text>
+<a class="node-link" href="rsmx-er.html#table-job_criteria"><text class="sql-type" x="52" y="260">+ 6 more columns · table details</text></a>
+</g>
+<g class="node" data-node="match_runs"><title>match_runs</title>
+<rect class="node-bg" x="40" y="292" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 41 328 V 298 Q 41 293 46 293 H 298 Q 303 293 303 298 V 328 Z"/>
+<path class="hairline" d="M 40 328 H 304"/>
+<a class="node-link index-link" href="#indexes-match_runs" aria-label="1 declared index for match_runs"><rect class="type-tag" x="52" y="302" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="313" text-anchor="middle">1 IDX</text></a>
+<a class="node-link" href="#keys-match_runs"><text class="node-name" x="102" y="315">match_runs</text></a>
+<text class="column-name" x="52" y="344">id</text>
+<text class="sql-type" x="292" y="344" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="333" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="343" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="352" width="262" height="24"/>
+<text class="column-name" x="52" y="368">user_id</text>
+<text class="sql-type" x="292" y="368" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="357" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="367" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="392" textLength="127" lengthAdjust="spacingAndGlyphs">job_posting_version_id</text>
+<text class="sql-type" x="292" y="392" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="381" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="391" text-anchor="middle">FK</text>
+<rect class="alternate" x="41" y="400" width="262" height="24"/>
+<text class="column-name" x="52" y="416" textLength="127" lengthAdjust="spacingAndGlyphs">embedding_profile_id</text>
+<text class="sql-type" x="292" y="416" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="405" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="415" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="440">scoring_revision</text>
+<text class="sql-type" x="292" y="440" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="448" width="262" height="24"/>
+<text class="column-name" x="52" y="464">as_of_date</text>
+<text class="sql-type" x="292" y="464" text-anchor="end">TEXT</text>
+<text class="column-name" x="52" y="488">input_sha256</text>
+<text class="sql-type" x="292" y="488" text-anchor="end">BLOB</text>
+<a class="node-link" href="#keys-match_runs"><text class="sql-type" x="52" y="512">+ 2 more columns · table details</text></a>
+</g>
+<g class="node" data-node="criterion_matches"><title>criterion_matches</title>
+<rect class="node-bg" x="456" y="132" width="264" height="204" rx="6"/>
+<path class="head-band" d="M 457 168 V 138 Q 457 133 462 133 H 714 Q 719 133 719 138 V 168 Z"/>
+<path class="hairline" d="M 456 168 H 720"/>
+<rect class="type-tag" x="468" y="142" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="153" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-criterion_matches"><text class="node-name" x="518" y="155">criterion_matches</text></a>
+<text class="column-name" x="468" y="184">user_id</text>
+<text class="sql-type" x="708" y="184" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="173" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="183" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="457" y="192" width="262" height="24"/>
+<text class="column-name" x="468" y="208">criterion_id</text>
+<text class="sql-type" x="708" y="208" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="197" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="207" text-anchor="middle">PK · FK</text>
+<text class="column-name" x="468" y="232">match_run_id</text>
+<text class="sql-type" x="708" y="232" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="221" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="231" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="457" y="240" width="262" height="24"/>
+<text class="column-name" x="468" y="256" textLength="127" lengthAdjust="spacingAndGlyphs">job_posting_version_id</text>
+<text class="sql-type" x="708" y="256" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="245" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="255" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="280">status</text>
+<text class="sql-type" x="708" y="280" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="288" width="262" height="24"/>
+<text class="column-name" x="468" y="304">score</text>
+<text class="sql-type" x="708" y="304" text-anchor="end">REAL</text>
+<text class="column-name" x="468" y="328">explanation</text>
+<text class="sql-type" x="708" y="328" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="match_run_snapshots"><title>match_run_snapshots</title>
+<rect class="node-bg" x="456" y="360" width="264" height="204" rx="6"/>
+<path class="head-band" d="M 457 396 V 366 Q 457 361 462 361 H 714 Q 719 361 719 366 V 396 Z"/>
+<path class="hairline" d="M 456 396 H 720"/>
+<rect class="type-tag" x="468" y="370" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="381" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-match_run_snapshots"><text class="node-name" x="518" y="383">match_run_snapshots</text></a>
+<text class="column-name" x="468" y="412">user_id</text>
+<text class="sql-type" x="708" y="412" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="401" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="411" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="457" y="420" width="262" height="24"/>
+<text class="column-name" x="468" y="436">match_run_id</text>
+<text class="sql-type" x="708" y="436" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="425" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="435" text-anchor="middle">PK · FK</text>
+<text class="column-name" x="468" y="460" textLength="127" lengthAdjust="spacingAndGlyphs">job_posting_version_id</text>
+<text class="sql-type" x="708" y="460" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="449" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="459" text-anchor="middle">FK</text>
+<rect class="alternate" x="457" y="468" width="262" height="24"/>
+<text class="column-name" x="468" y="484">format_version</text>
+<text class="sql-type" x="708" y="484" text-anchor="end">INTEGER</text>
+<text class="column-name" x="468" y="508">inputs_json</text>
+<text class="sql-type" x="708" y="508" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="516" width="262" height="24"/>
+<text class="column-name" x="468" y="532">vectors</text>
+<text class="sql-type" x="708" y="532" text-anchor="end">BLOB</text>
+<text class="column-name" x="468" y="556">results_json</text>
+<text class="sql-type" x="708" y="556" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="criterion_match_evidence"><title>criterion_match_evidence</title>
+<rect class="node-bg" x="872" y="132" width="264" height="204" rx="6"/>
+<path class="head-band focus-band" d="M 873 168 V 138 Q 873 133 878 133 H 1130 Q 1135 133 1135 138 V 168 Z"/>
+<path class="hairline" d="M 872 168 H 1136"/>
+<a class="node-link index-link" href="#indexes-criterion_match_evidence" aria-label="2 declared indexes for criterion_match_evidence"><rect class="type-tag" x="884" y="142" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="153" text-anchor="middle">2 IDX</text></a>
+<a class="node-link" href="#keys-criterion_match_evidence"><text class="node-name" x="934" y="155">criterion_match_evidence</text></a>
+<text class="column-name" x="884" y="184">user_id</text>
+<text class="sql-type" x="1124" y="184" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="173" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="183" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="873" y="192" width="262" height="24"/>
+<text class="column-name" x="884" y="208">match_run_id</text>
+<text class="sql-type" x="1124" y="208" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="197" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="207" text-anchor="middle">PK · FK</text>
+<text class="column-name" x="884" y="232">criterion_id</text>
+<text class="sql-type" x="1124" y="232" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="221" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="231" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="873" y="240" width="262" height="24"/>
+<text class="column-name" x="884" y="256">ordinal</text>
+<text class="sql-type" x="1124" y="256" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="245" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="255" text-anchor="middle">PK</text>
+<text class="column-name" x="884" y="280">experience_id</text>
+<text class="sql-type" x="1124" y="280" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="269" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="279" text-anchor="middle">FK</text>
+<rect class="alternate" x="873" y="288" width="262" height="24"/>
+<text class="column-name" x="884" y="304">credential_id</text>
+<text class="sql-type" x="1124" y="304" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="293" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="303" text-anchor="middle">FK</text>
+<text class="column-name" x="884" y="328">evidence_excerpt</text>
+<text class="sql-type" x="1124" y="328" text-anchor="end">TEXT</text>
+</g>
+<path class="hairline" d="M 40 604 H 1152"/>
+<text class="legend" x="40" y="628">PK · Primary key</text>
+<text class="legend" x="158" y="628">FK · Foreign key</text>
+<text class="legend" x="276" y="628">UQ · Unique column</text>
+<text class="legend" x="827" y="628">Dashed · Nullable FK</text>
+<text class="legend" x="1001" y="628">Action · On delete</text>
+<path class="wire" d="M 418 625 h 32"/>
+<path class="end-mark" d="M 422 621 V 629"/><path class="end-mark" d="M 432 621 V 629"/>
+<text class="legend" x="459" y="628">Exactly one</text>
+<path class="wire" d="M 545 625 h 32"/>
+<path class="end-mark" d="M 549 621 V 629"/><circle class="end-circle" cx="559" cy="625" r="3.3"/>
+<text class="legend" x="586" y="628">Zero or one</text>
+<path class="wire" d="M 676 625 h 32"/>
+<path class="end-mark" d="M 680 621 L 686 625 L 680 629"/><circle class="end-circle" cx="693" cy="625" r="3.3"/>
+<text class="legend" x="717" y="628">Zero or more</text>
+    </svg>
+  </div>
+
+  </section>
+  <section class="key-index" id="key-index" aria-labelledby="key-index-heading">
+    <div class="section-heading">
+      <h2 id="key-index-heading">Key reference</h2>
+      <p>Each relationship reads from child to parent. The left count is children per parent. The right count is parents per child.</p>
+      <p>Select an IDX badge to see the table’s explicitly declared indexes.</p>
+    </div>
+
+  <article class="table-entry" id="keys-match_runs" data-table="match_runs" data-pk="id">
+    <header class="table-header">
+      <h3><code>match_runs</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id, job_posting_version_id) · (user_id, job_posting_version_id, embedding_profile_id, scoring_revision, as_of_date, input_sha256)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-match_runs--embedding_profiles" data-source="match_runs" data-target="embedding_profiles"
+            data-local="embedding_profile_id" data-remote="id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(embedding_profile_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-embedding_profiles"><code>embedding_profiles</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li>
+        <li class="relation" id="fk-match_runs--job_posting_versions" data-source="match_runs" data-target="job_posting_versions"
+            data-local="user_id,job_posting_version_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_posting_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_posting_versions"><code>job_posting_versions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">9</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="job_posting_version_id"><dt><code>job_<wbr>posting_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="embedding_profile_id"><dt><code>embedding_<wbr>profile_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="scoring_revision"><dt><code>scoring_<wbr>revision</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="as_of_date"><dt><code>as_<wbr>of_<wbr>date</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="input_sha256"><dt><code>input_<wbr>sha256</code></dt><dd><code>BLOB</code> · required</dd></div><div class="col-detail" data-column="overall_score"><dt><code>overall_<wbr>score</code></dt><dd><code>REAL</code> · nullable</dd></div><div class="col-detail" data-column="created_at"><dt><code>created_<wbr>at</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-match_runs" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>match_<wbr>runs_<wbr>by_<wbr>job_<wbr>version</code></dt>
+          <dd><code>(user_id, job_posting_version_id, created_at DESC, id DESC)</code></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  <article class="table-entry" id="keys-criterion_matches" data-table="criterion_matches" data-pk="user_id,match_run_id,criterion_id">
+    <header class="table-header">
+      <h3><code>criterion_matches</code></h3>
+      <p><strong>PK</strong> <code>(user_id, match_run_id, criterion_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-criterion_matches--match_runs" data-source="criterion_matches" data-target="match_runs"
+            data-local="user_id,match_run_id,job_posting_version_id" data-remote="user_id,id,job_posting_version_id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, match_run_id, job_posting_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-match_runs"><code>match_runs</code></a><code>(user_id, id, job_posting_version_id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-criterion_matches--job_criteria" data-source="criterion_matches" data-target="job_criteria"
+            data-local="user_id,job_posting_version_id,criterion_id" data-remote="user_id,job_posting_version_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_posting_version_id, criterion_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_criteria"><code>job_criteria</code></a><code>(user_id, job_posting_version_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">7</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="match_run_id"><dt><code>match_<wbr>run_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 2 · FK · required</dd></div><div class="col-detail" data-column="job_posting_version_id"><dt><code>job_<wbr>posting_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="criterion_id"><dt><code>criterion_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 3 · FK · required</dd></div><div class="col-detail" data-column="status"><dt><code>status</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="score"><dt><code>score</code></dt><dd><code>REAL</code> · nullable</dd></div><div class="col-detail" data-column="explanation"><dt><code>explanation</code></dt><dd><code>TEXT</code> · nullable</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-criterion_match_evidence" data-table="criterion_match_evidence" data-pk="user_id,match_run_id,criterion_id,ordinal">
+    <header class="table-header">
+      <h3><code>criterion_match_evidence</code></h3>
+      <p><strong>PK</strong> <code>(user_id, match_run_id, criterion_id, ordinal)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-criterion_match_evidence--criterion_matches" data-source="criterion_match_evidence" data-target="criterion_matches"
+            data-local="user_id,match_run_id,criterion_id" data-remote="user_id,match_run_id,criterion_id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, match_run_id, criterion_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-criterion_matches"><code>criterion_matches</code></a><code>(user_id, match_run_id, criterion_id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-criterion_match_evidence--experience_items" data-source="criterion_match_evidence" data-target="experience_items"
+            data-local="user_id,experience_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, experience_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-experience_items"><code>experience_items</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li>
+        <li class="relation" id="fk-criterion_match_evidence--credentials" data-source="criterion_match_evidence" data-target="credentials"
+            data-local="user_id,credential_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, credential_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-credentials"><code>credentials</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">7</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="match_run_id"><dt><code>match_<wbr>run_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 2 · FK · required</dd></div><div class="col-detail" data-column="criterion_id"><dt><code>criterion_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 3 · FK · required</dd></div><div class="col-detail" data-column="ordinal"><dt><code>ordinal</code></dt><dd><code>INTEGER</code> · PK 4 · required</dd></div><div class="col-detail" data-column="experience_id"><dt><code>experience_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="credential_id"><dt><code>credential_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="evidence_excerpt"><dt><code>evidence_<wbr>excerpt</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-criterion_match_evidence" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>criterion_<wbr>match_<wbr>evidence_<wbr>by_<wbr>experience</code></dt>
+          <dd><code>(user_id, experience_id)</code><span class="index-predicate"><span class="eyebrow">Partial</span> <code>WHERE experience_id IS NOT NULL</code></span></dd>
+        </div>
+        <div class="index-entry">
+          <dt><code>criterion_<wbr>match_<wbr>evidence_<wbr>by_<wbr>credential</code></dt>
+          <dd><code>(user_id, credential_id)</code><span class="index-predicate"><span class="eyebrow">Partial</span> <code>WHERE credential_id IS NOT NULL</code></span></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  <article class="table-entry" id="keys-match_run_snapshots" data-table="match_run_snapshots" data-pk="user_id,match_run_id">
+    <header class="table-header">
+      <h3><code>match_run_snapshots</code></h3>
+      <p><strong>PK</strong> <code>(user_id, match_run_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-match_run_snapshots--match_runs" data-source="match_run_snapshots" data-target="match_runs"
+            data-local="user_id,match_run_id,job_posting_version_id" data-remote="user_id,id,job_posting_version_id" data-delete="CASCADE"
+            data-children="0..1" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, match_run_id, job_posting_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..1 children per parent, 1 parents per child">
+            <code>0..1</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-match_runs"><code>match_runs</code></a><code>(user_id, id, job_posting_version_id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+    <p class="register-notes">A snapshot stores captured inputs, eligible vectors, and completed results for one match run.</p>
+    <details>
+      <summary>Columns <span class="count">7</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="match_run_id"><dt><code>match_<wbr>run_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 2 · FK · required</dd></div><div class="col-detail" data-column="job_posting_version_id"><dt><code>job_<wbr>posting_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="format_version"><dt><code>format_<wbr>version</code></dt><dd><code>INTEGER</code> · required</dd></div><div class="col-detail" data-column="inputs_json"><dt><code>inputs_<wbr>json</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="vectors"><dt><code>vectors</code></dt><dd><code>BLOB</code> · required</dd></div><div class="col-detail" data-column="results_json"><dt><code>results_<wbr>json</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  </section>
+  <footer><a href="rsmx-er.html">← Schema overview</a></footer>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+  --brand-name: rsmx;
+  --paper: light-dark(#faf9f4, #172320);
+  --ink: light-dark(#142822, #f0f7f3);
+  --muted: light-dark(#495e54, #bdcec4);
+  --rule: light-dark(#d1ddd3, #455c51);
+  --accent: light-dark(#285f4d, #a6d9bc);
+  --on-accent: light-dark(#ffffff, #142822);
+  --soft: light-dark(#e8f1e9, #263a31);
+  --control: light-dark(#fffdf8, #1c2c26);
+  --control-border: light-dark(#7f9388, #748d7f);
+  --error: light-dark(#962927, #ffb6b0);
+  --font-body: system-ui, sans-serif;
+  --font-heading: Georgia, serif;
+  --radius-panel: 1rem;
+  --radius-control: 0.5rem;
+  font: 15px/1.5 var(--font-body);
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+main {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 2rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+}
+
+h1, h2, p { margin: 0; }
+h1 {
+  margin-block: 0.15rem 0.8rem;
+  font: 500 clamp(1.8rem, 6vw, 2.7rem)/1.1 var(--font-heading);
+}
+.brand {
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+button, input, select, textarea { color: inherit; font: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

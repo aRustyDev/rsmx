@@ -1,0 +1,28 @@
+<header class="page-header hub-header">
+    <div class="brand-line"><span class="eyebrow">rsmx · SQLite</span><div class="hub-links"><a href="#detail-views">Detailed views</a><a href="@SCHEMA_LINK@">schema.sql</a><a href="@MIGRATIONS_LINK@">Migrations</a></div></div>
+    <div class="hub-title"><h1 id="schema-overview">Schema overview</h1><div class="metrics"><span>@TABLES@</span><span>@FOREIGN_KEYS@</span></div></div>
+  </header>
+  <p class="map-help" id="map-help">Drag to pan. Hover over or focus a table to highlight its connections, then select it to open its keys.</p>
+  <section class="map-shell" aria-label="ER diagram">
+    <div class="map-controls" id="map-controls" role="group" aria-label="Map controls" hidden>
+    <button type="button" data-action="fit" class="fit" aria-label="Fit to View" title="Fit to View">Fit to View</button>
+    <div class="map-control-group" role="group" aria-label="Zoom">
+      <button type="button" data-action="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><output id="map-scale" class="map-scale" aria-label="Zoom level" aria-live="polite"></output><button type="button" data-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+    </div>
+    <div class="map-control-group" role="group" aria-label="Pan">
+      <span class="map-control-label" aria-hidden="true">Pan</span>
+      <button type="button" data-action="left" aria-label="Pan left" title="Pan left">←</button><button type="button" data-action="up" aria-label="Pan up" title="Pan up">↑</button><button type="button" data-action="down" aria-label="Pan down" title="Pan down">↓</button><button type="button" data-action="right" aria-label="Pan right" title="Pan right">→</button>
+    </div>
+  </div>
+    <div class="map-viewport" id="schema-map" tabindex="0" role="region" aria-label="Schema map" aria-describedby="map-help">
+      @SVG@
+    </div>
+  </section>
+  <div class="map-legend" aria-label="Diagram legend">
+    <div class="legend-set"><span class="eyebrow">Table types</span><ul><li><span class="legend-chip tile-extracted" aria-hidden="true"></span>Extracted data</li><li><span class="legend-chip tile-analyzed" aria-hidden="true"></span>Analyzed data</li><li><span class="legend-chip tile-operational" aria-hidden="true"></span>Logs, generated data, and metadata</li></ul></div>
+    <div class="legend-set"><span class="eyebrow">Relationship ends</span><ul><li><span class="legend-fk card-one" aria-hidden="true"></span>Exactly one</li><li><span class="legend-fk card-zero-one" aria-hidden="true"></span>Zero or one</li><li><span class="legend-fk card-many" aria-hidden="true"></span>Zero or more</li><li><span class="legend-fk optional" aria-hidden="true"></span>Nullable FK (dashed)</li></ul></div>
+  </div>
+  <section class="detail-nav" id="detail-views" aria-labelledby="detail-heading">
+    <h2 id="detail-heading">Detailed views</h2>
+    @NAVIGATION@
+  </section>

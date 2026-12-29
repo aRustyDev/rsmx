@@ -1,0 +1,18 @@
+.criterion { padding: .75rem 1rem; border-radius: var(--radius-control); background: var(--soft); }
+.criterion h2 { margin-block-end: .15rem; font-size: .95rem; }
+#profile, .metric-note, #status { color: var(--muted); font-size: .875rem; }
+#profile { margin-block-start: .4rem; }
+.metric-note { margin-block-start: 1rem; }
+ol { margin: .5rem 0 0; padding-inline-start: 1.6rem; }
+li { padding-block: .65rem; border-block-start: 1px solid var(--rule); }
+li::marker { color: var(--accent); font-weight: 650; }
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem 1rem;
+  align-items: baseline;
+}
+.distance { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 360px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+}

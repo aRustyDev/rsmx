@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Embedding storage · rsmx</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --paper: #f5f5f5;
+  --paper-2: #ececec;
+  --ink: #2d3142;
+  --muted: #4f5d75;
+  --rule: rgba(45,49,66,.12);
+  --rule-solid: #bfc0c0;
+  --accent: #eb6c36;
+  --accent-tint: rgba(235,108,54,.08);
+  --link: #2e5aa8;
+  --sans: 'Geist', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+main { width: min(100% - 64px, 1232px); margin: auto; }
+.page-header { padding: 44px 0 20px; border-bottom: 1px solid var(--rule-solid); }
+.brand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.eyebrow { font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.brand-line a { font: 500 11px/1.4 var(--mono); }
+h1 { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; }
+.deck { max-width: 670px; margin-top: 14px; color: var(--muted); }
+.metrics { display: flex; gap: 24px; margin-top: 16px; font: 500 11px/1.5 var(--mono); }
+.metrics span + span::before { content: '·'; margin-right: 24px; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 0; }
+nav a { display: inline-block; color: var(--ink); text-decoration-color: var(--rule-solid); font-weight: 500; padding: 5px 0; }
+nav a:hover { color: var(--link); text-decoration-color: var(--link); }
+.panel, .key-index { scroll-margin-top: 24px; margin-bottom: 46px; }
+.section-heading { margin-bottom: 12px; padding-top: 14px; }
+.section-heading h2 { font: 400 30px/1.1 var(--serif); margin-bottom: 4px; }
+.section-heading p { color: var(--muted); max-width: 840px; }
+.diagram-container { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--rule-solid); border-radius: 8px; background: var(--paper-2); }
+svg { display: block; width: 100%; }
+svg text { fill: var(--ink); }
+.canvas { fill: var(--paper-2); }
+.node-bg { fill: var(--paper); stroke: var(--rule-solid); }
+.head-band, .type-tag, .key-chip { fill: var(--paper-2); }
+.focus-band { fill: var(--accent-tint); }
+.alternate { fill: var(--ink); opacity: .02; }
+.hairline { stroke: var(--rule-solid); fill: none; }
+.node-name, .column-name { font: 12px var(--sans); }
+.node-name { font-weight: 600; }
+.node-link:hover text, .node-link:focus-visible text { fill: var(--link); text-decoration: underline; }
+.sql-type { font: 9px var(--mono); fill: var(--muted); }
+.tag-text, .key-text, .cardinality, .action, .legend { font: 8px var(--mono); }
+.tag-text, .action, .legend { fill: var(--muted); }
+.tag-text { letter-spacing: .08em; font-weight: 600; }
+.cardinality { font-weight: 600; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.end-circle { fill: var(--paper-2); stroke: var(--muted); }
+.end-mark { fill: none; stroke: var(--muted); }
+.wire.optional { stroke-dasharray: 5 4; }
+.wire.focus-wire { stroke: var(--accent); stroke-width: 1.6; }
+.focus-action { font-weight: 600; fill: var(--ink); }
+.label-mask { fill: var(--paper-2); }
+.register-notes { color: var(--muted); margin: 8px 0 18px; max-width: 920px; }
+.table-entry { border-top: 1px solid var(--rule-solid); padding: 14px 0 18px; scroll-margin-top: 18px; }
+.table-entry:target, .relation:target { background: var(--accent-tint); }
+.table-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 0 8px; }
+.table-header h3 { font-weight: 600; font-size: 15px; }
+.table-header h3 code { font-size: .92em; }
+.table-header p { color: var(--muted); font-size: 12px; }
+.table-header strong { color: var(--ink); }
+.relationships { list-style: none; margin: 10px 0 0; padding: 0; }
+.relation { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(100px, .55fr) minmax(0, 1.32fr) 94px; gap: 10px 20px; align-items: center; padding: 10px 8px; border-top: 1px solid var(--rule); }
+.from, .to, .delete { min-width: 0; }
+.from > code, .to > code, .delete > code { display: block; }
+.to > code { color: var(--muted); }
+.relation-cardinality { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-line { border-top: 1px solid var(--muted); flex: 1; min-width: 10px; }
+.link-line.is-optional { border-top-style: dashed; }
+details { padding: 4px 8px 0; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: max-content; max-width: 100%; font-weight: 500; }
+.count { padding-left: 3px; font: 10px var(--mono); }
+.column-register { padding-top: 8px; display: grid; gap: 5px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr)); }
+.col-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.col-detail dt { color: var(--ink); }
+footer { padding: 18px 0 36px; border-top: 1px solid var(--rule-solid); }
+@media (max-width: 680px) {
+  main { width: calc(100% - 32px); }
+  .page-header { padding-top: 26px; }
+  h1 { font-size: 40px; }
+  .panel, .key-index { margin-bottom: 32px; }
+  .relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+  .from { grid-column: 1; grid-row: 1; }
+  .to { grid-column: 2; grid-row: 1; }
+  .relation-cardinality { grid-column: 1; grid-row: 2; }
+  .delete { grid-column: 2; grid-row: 2; }
+}
+@media print {
+  main { width: 100%; }
+  nav { display: none; }
+  .panel { break-inside: avoid; }
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0 !important; }
+}
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }
+  </style>
+</head>
+<body>
+<main id="top">
+
+  <header class="page-header">
+    <div class="spoke-header"><a href="rsmx-er.html">← Schema overview</a><a href="../../data/schema/schema.sql"><code>schema.sql</code></a></div>
+    <h1 id="detail-heading">Embedding storage</h1>
+    <p class="detail-subtitle">Embedding inputs use a profile and a target. Queue jobs link to their owners and embedding targets.</p>
+  </header>
+  <nav class="context-links" aria-label="On this page"><a href="#embeddings">Diagram</a><a href="#default-profile">Default profile</a><a href="#key-index">Key reference</a></nav>
+  <section class="panel" id="embeddings" aria-labelledby="detail-heading">
+  <div class="diagram-container" tabindex="0" role="region" aria-label="Embedding storage diagram">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1192 1000" style="min-width: 1192px"
+         role="img" aria-labelledby="rsmx-schema-embeddings-title rsmx-schema-embeddings-desc">
+      <title id="rsmx-schema-embeddings-title">Embedding storage</title>
+      <desc id="rsmx-schema-embeddings-desc">Embedding inputs use a profile and a target. Queue jobs link to their owners and embedding targets.</desc>
+      <rect class="canvas" x="0" y="0" width="1192" height="1000"/>
+      <g data-link="fk-embedding_inputs--embedding_profiles"><title>embedding_inputs (profile_id, dimensions) references embedding_profiles (id, dimensions). On delete NO ACTION.</title><path class="wire" d="M 456 112 L 386 112 Q 380 112 380 118 L 380 118 Q 380 124 374 124 L 304 124"/><path class="end-mark" d="M 452 108 L 446 112 L 452 116"/><circle class="end-circle" cx="439" cy="112" r="3.3"/><path class="end-mark" d="M 308 120 V 128"/><path class="end-mark" d="M 318 120 V 128"/></g>
+<g data-link="fk-embedding_vectors_768--embedding_inputs"><title>embedding_vectors_768 (input_id, dimensions) references embedding_inputs (id, dimensions). On delete CASCADE.</title><path class="wire focus-wire" d="M 872 124 L 804 124 Q 796 124 796 116 L 796 96 Q 796 88 788 88 L 720 88"/><path class="end-mark" d="M 868 120 V 128"/><circle class="end-circle" cx="858" cy="124" r="3.3"/><path class="end-mark" d="M 724 84 V 92"/><path class="end-mark" d="M 734 84 V 92"/></g>
+<rect class="label-mask" x="810.35" y="104" width="47.3" height="12" rx="2"/>
+<text class="action" x="834" y="113" text-anchor="middle">CASCADE</text>
+<g class="node" data-node="embedding_profiles"><title>embedding_profiles</title>
+<rect class="node-bg" x="40" y="76" width="264" height="252" rx="6"/>
+<path class="head-band" d="M 41 112 V 82 Q 41 77 46 77 H 298 Q 303 77 303 82 V 112 Z"/>
+<path class="hairline" d="M 40 112 H 304"/>
+<rect class="type-tag" x="52" y="86" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="97" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-embedding_profiles"><text class="node-name" x="102" y="99">embedding_profiles</text></a>
+<text class="column-name" x="52" y="128">id</text>
+<text class="sql-type" x="292" y="128" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="117" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="127" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="136" width="262" height="24"/>
+<text class="column-name" x="52" y="152">dimensions</text>
+<text class="sql-type" x="292" y="152" text-anchor="end">INTEGER</text>
+<text class="column-name" x="52" y="176">profile_key</text>
+<text class="sql-type" x="292" y="176" text-anchor="end">TEXT</text>
+<rect class="key-chip" x="209" y="165" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="175" text-anchor="middle">UQ</text>
+<rect class="alternate" x="41" y="184" width="262" height="24"/>
+<text class="column-name" x="52" y="200">model_name</text>
+<text class="sql-type" x="292" y="200" text-anchor="end">TEXT</text>
+<text class="column-name" x="52" y="224">model_revision</text>
+<text class="sql-type" x="292" y="224" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="232" width="262" height="24"/>
+<text class="column-name" x="52" y="248">recipe_revision</text>
+<text class="sql-type" x="292" y="248" text-anchor="end">TEXT</text>
+<text class="column-name" x="52" y="272">query_template</text>
+<text class="sql-type" x="292" y="272" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="280" width="262" height="24"/>
+<text class="column-name" x="52" y="296">document_template</text>
+<text class="sql-type" x="292" y="296" text-anchor="end">TEXT</text>
+<a class="node-link" href="#default-profile"><text class="sql-type profile-link-label" x="52" y="320">Default · EmbeddingGemma 2 · 768d</text></a>
+</g>
+<g class="node" data-node="embedding_inputs"><title>embedding_inputs</title>
+<rect class="node-bg" x="456" y="40" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 457 76 V 46 Q 457 41 462 41 H 714 Q 719 41 719 46 V 76 Z"/>
+<path class="hairline" d="M 456 76 H 720"/>
+<a class="node-link index-link" href="#indexes-embedding_inputs" aria-label="2 declared indexes for embedding_inputs"><rect class="type-tag" x="468" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="61" text-anchor="middle">2 IDX</text></a>
+<a class="node-link" href="#keys-embedding_inputs"><text class="node-name" x="518" y="63">embedding_inputs</text></a>
+<text class="column-name" x="468" y="92">id</text>
+<text class="sql-type" x="708" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="81" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="91" text-anchor="middle">PK</text>
+<rect class="alternate" x="457" y="100" width="262" height="24"/>
+<text class="column-name" x="468" y="116">profile_id</text>
+<text class="sql-type" x="708" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="105" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="115" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="140">dimensions</text>
+<text class="sql-type" x="708" y="140" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="129" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="139" text-anchor="middle">FK</text>
+<rect class="alternate" x="457" y="148" width="262" height="24"/>
+<text class="column-name" x="468" y="164">encoding_role</text>
+<text class="sql-type" x="708" y="164" text-anchor="end">TEXT</text>
+<text class="column-name" x="468" y="188">target_kind</text>
+<text class="sql-type" x="708" y="188" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="196" width="262" height="24"/>
+<text class="column-name" x="468" y="212">target_id</text>
+<text class="sql-type" x="708" y="212" text-anchor="end">INTEGER</text>
+<text class="column-name" x="468" y="236">input_sha256</text>
+<text class="sql-type" x="708" y="236" text-anchor="end">BLOB</text>
+<a class="node-link" href="#keys-embedding_inputs"><text class="sql-type" x="468" y="260">+ 11 more columns · table details</text></a>
+</g>
+<g class="node" data-node="embedding_vectors_768"><title>embedding_vectors_768</title>
+<rect class="node-bg" x="872" y="76" width="264" height="108" rx="6"/>
+<path class="head-band focus-band" d="M 873 112 V 82 Q 873 77 878 77 H 1130 Q 1135 77 1135 82 V 112 Z"/>
+<path class="hairline" d="M 872 112 H 1136"/>
+<rect class="type-tag" x="884" y="86" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="97" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-embedding_vectors_768"><text class="node-name" x="934" y="99">embedding_vectors_768</text></a>
+<text class="column-name" x="884" y="128">input_id</text>
+<text class="sql-type" x="1124" y="128" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="117" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="127" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="873" y="136" width="262" height="24"/>
+<text class="column-name" x="884" y="152">dimensions</text>
+<text class="sql-type" x="1124" y="152" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="141" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="151" text-anchor="middle">FK</text>
+<text class="column-name" x="884" y="176">embedding</text>
+<text class="sql-type" x="1124" y="176" text-anchor="end">BLOB</text>
+</g>
+<path class="hairline" d="M 40 352 H 1152"/>
+<text class="queue-caption" x="40" y="378">Queue ownership</text>
+<text class="legend" x="40" y="396">The keys below identify the owner and the eligible embedding targets.</text>
+<g data-link="fk-embedding_queue--users"><title>embedding_queue (user_id) references users (id). On delete CASCADE.</title><path class="wire" d="M 500 648 L 588 648 Q 596 648 596 640 L 596 460 Q 596 452 604 452 L 692 452"/><path class="end-mark" d="M 504 644 L 510 648 L 504 652"/><circle class="end-circle" cx="517" cy="648" r="3.3"/><path class="end-mark" d="M 688 448 V 456"/><path class="end-mark" d="M 678 448 V 456"/></g>
+<g data-link="fk-embedding_queue--job_criteria"><title>embedding_queue (user_id, job_criterion_id) references job_criteria (user_id, id). On delete CASCADE.</title><path class="wire optional" d="M 500 672 L 600 672 Q 608 672 608 664 L 608 580 Q 608 572 616 572 L 692 572"/><path class="end-mark" d="M 504 668 V 676"/><circle class="end-circle" cx="514" cy="672" r="3.3"/><path class="end-mark" d="M 688 568 V 576"/><circle class="end-circle" cx="678" cy="572" r="3.3"/></g>
+<g data-link="fk-embedding_queue--resume_versions"><title>embedding_queue (user_id, resume_version_id) references resume_versions (user_id, id). On delete CASCADE.</title><path class="wire optional" d="M 500 696 L 592 696 Q 596 696 596 700 L 596 700 Q 596 704 600 704 L 692 704"/><path class="end-mark" d="M 504 692 V 700"/><circle class="end-circle" cx="514" cy="696" r="3.3"/><path class="end-mark" d="M 688 700 V 708"/><circle class="end-circle" cx="678" cy="704" r="3.3"/></g>
+<g data-link="fk-embedding_queue--experience_items"><title>embedding_queue (user_id, experience_id) references experience_items (user_id, id). On delete CASCADE.</title><path class="wire optional" d="M 500 720 L 588 720 Q 596 720 596 728 L 596 828 Q 596 836 604 836 L 692 836"/><path class="end-mark" d="M 504 716 V 724"/><circle class="end-circle" cx="514" cy="720" r="3.3"/><path class="end-mark" d="M 688 832 V 840"/><circle class="end-circle" cx="678" cy="836" r="3.3"/></g>
+<rect class="label-mask" x="604" y="544" width="47.3" height="12" rx="2"/>
+<text class="action" x="627.65" y="553" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="530.35" y="652" width="47.3" height="12" rx="2"/>
+<text class="action" x="554" y="661" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="524.35" y="676" width="47.3" height="12" rx="2"/>
+<text class="action" x="548" y="685" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="604" y="772" width="47.3" height="12" rx="2"/>
+<text class="action" x="627.65" y="781" text-anchor="middle">CASCADE</text>
+<g class="node" data-node="embedding_queue"><title>embedding_queue</title>
+<rect class="node-bg" x="236" y="576" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 237 612 V 582 Q 237 577 242 577 H 494 Q 499 577 499 582 V 612 Z"/>
+<path class="hairline" d="M 236 612 H 500"/>
+<rect class="type-tag" x="248" y="586" width="40" height="16" rx="2"/><text class="tag-text" x="268" y="597" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-embedding_queue"><text class="node-name" x="298" y="599">embedding_queue</text></a>
+<text class="column-name" x="248" y="628">id</text>
+<text class="sql-type" x="488" y="628" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="405" y="617" width="27" height="14" rx="2"/>
+<text class="key-text" x="418.5" y="627" text-anchor="middle">PK</text>
+<rect class="alternate" x="237" y="636" width="262" height="24"/>
+<text class="column-name" x="248" y="652">user_id</text>
+<text class="sql-type" x="488" y="652" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="405" y="641" width="27" height="14" rx="2"/>
+<text class="key-text" x="418.5" y="651" text-anchor="middle">FK</text>
+<text class="column-name" x="248" y="676">job_criterion_id</text>
+<text class="sql-type" x="488" y="676" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="405" y="665" width="27" height="14" rx="2"/>
+<text class="key-text" x="418.5" y="675" text-anchor="middle">FK</text>
+<rect class="alternate" x="237" y="684" width="262" height="24"/>
+<text class="column-name" x="248" y="700">resume_version_id</text>
+<text class="sql-type" x="488" y="700" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="405" y="689" width="27" height="14" rx="2"/>
+<text class="key-text" x="418.5" y="699" text-anchor="middle">FK</text>
+<text class="column-name" x="248" y="724">experience_id</text>
+<text class="sql-type" x="488" y="724" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="405" y="713" width="27" height="14" rx="2"/>
+<text class="key-text" x="418.5" y="723" text-anchor="middle">FK</text>
+<rect class="alternate" x="237" y="732" width="262" height="24"/>
+<text class="column-name" x="248" y="748">claim_token</text>
+<text class="sql-type" x="488" y="748" text-anchor="end">TEXT</text>
+<text class="column-name" x="248" y="772">claimed_until</text>
+<text class="sql-type" x="488" y="772" text-anchor="end">INTEGER</text>
+<rect class="alternate" x="237" y="780" width="262" height="24"/>
+<text class="column-name" x="248" y="796">last_error</text>
+<text class="sql-type" x="488" y="796" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="users"><title>users</title>
+<rect class="node-bg" x="692" y="404" width="264" height="84" rx="6"/>
+<path class="head-band" d="M 693 440 V 410 Q 693 405 698 405 H 950 Q 955 405 955 410 V 440 Z"/>
+<path class="hairline" d="M 692 440 H 956"/>
+<rect class="type-tag" x="704" y="414" width="40" height="16" rx="2"/><text class="tag-text" x="724" y="425" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-users"><text class="node-name" x="754" y="427">users</text></a>
+<text class="column-name" x="704" y="456">id</text>
+<text class="sql-type" x="944" y="456" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="445" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="455" text-anchor="middle">PK</text>
+<a class="node-link" href="rsmx-er.html#table-users"><text class="sql-type" x="704" y="480">+ 1 more column · table details</text></a>
+</g>
+<g class="node" data-node="job_criteria"><title>job_criteria</title>
+<rect class="node-bg" x="692" y="524" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 693 560 V 530 Q 693 525 698 525 H 950 Q 955 525 955 530 V 560 Z"/>
+<path class="hairline" d="M 692 560 H 956"/>
+<rect class="type-tag" x="704" y="534" width="40" height="16" rx="2"/><text class="tag-text" x="724" y="545" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-job_criteria"><text class="node-name" x="754" y="547">job_criteria</text></a>
+<text class="column-name" x="704" y="576">id</text>
+<text class="sql-type" x="944" y="576" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="565" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="575" text-anchor="middle">PK</text>
+<rect class="alternate" x="693" y="584" width="262" height="24"/>
+<text class="column-name" x="704" y="600">user_id</text>
+<text class="sql-type" x="944" y="600" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="589" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="599" text-anchor="middle">FK</text>
+<a class="node-link" href="rsmx-er.html#table-job_criteria"><text class="sql-type" x="704" y="624">+ 11 more columns · table details</text></a>
+</g>
+<g class="node" data-node="resume_versions"><title>resume_versions</title>
+<rect class="node-bg" x="692" y="656" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 693 692 V 662 Q 693 657 698 657 H 950 Q 955 657 955 662 V 692 Z"/>
+<path class="hairline" d="M 692 692 H 956"/>
+<rect class="type-tag" x="704" y="666" width="40" height="16" rx="2"/><text class="tag-text" x="724" y="677" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-resume_versions"><text class="node-name" x="754" y="679">resume_versions</text></a>
+<text class="column-name" x="704" y="708">id</text>
+<text class="sql-type" x="944" y="708" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="697" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="707" text-anchor="middle">PK</text>
+<rect class="alternate" x="693" y="716" width="262" height="24"/>
+<text class="column-name" x="704" y="732">user_id</text>
+<text class="sql-type" x="944" y="732" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="721" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="731" text-anchor="middle">FK</text>
+<a class="node-link" href="rsmx-er.html#table-resume_versions"><text class="sql-type" x="704" y="756">+ 6 more columns · table details</text></a>
+</g>
+<g class="node" data-node="experience_items"><title>experience_items</title>
+<rect class="node-bg" x="692" y="788" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 693 824 V 794 Q 693 789 698 789 H 950 Q 955 789 955 794 V 824 Z"/>
+<path class="hairline" d="M 692 824 H 956"/>
+<rect class="type-tag" x="704" y="798" width="40" height="16" rx="2"/><text class="tag-text" x="724" y="809" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-experience_items"><text class="node-name" x="754" y="811">experience_items</text></a>
+<text class="column-name" x="704" y="840">id</text>
+<text class="sql-type" x="944" y="840" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="829" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="839" text-anchor="middle">PK</text>
+<rect class="alternate" x="693" y="848" width="262" height="24"/>
+<text class="column-name" x="704" y="864">user_id</text>
+<text class="sql-type" x="944" y="864" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="861" y="853" width="27" height="14" rx="2"/>
+<text class="key-text" x="874.5" y="863" text-anchor="middle">FK</text>
+<a class="node-link" href="rsmx-er.html#table-experience_items"><text class="sql-type" x="704" y="888">+ 9 more columns · table details</text></a>
+</g>
+<path class="hairline" d="M 40 936 H 1152"/>
+<text class="legend" x="40" y="960">PK · Primary key</text>
+<text class="legend" x="158" y="960">FK · Foreign key</text>
+<text class="legend" x="276" y="960">UQ · Unique column</text>
+<text class="legend" x="827" y="960">Dashed · Nullable FK</text>
+<text class="legend" x="1001" y="960">Action · On delete</text>
+<path class="wire" d="M 418 957 h 32"/>
+<path class="end-mark" d="M 422 953 V 961"/><path class="end-mark" d="M 432 953 V 961"/>
+<text class="legend" x="459" y="960">Exactly one</text>
+<path class="wire" d="M 545 957 h 32"/>
+<path class="end-mark" d="M 549 953 V 961"/><circle class="end-circle" cx="559" cy="957" r="3.3"/>
+<text class="legend" x="586" y="960">Zero or one</text>
+<path class="wire" d="M 676 957 h 32"/>
+<path class="end-mark" d="M 680 953 L 686 957 L 680 961"/><circle class="end-circle" cx="693" cy="957" r="3.3"/>
+<text class="legend" x="717" y="960">Zero or more</text>
+    </svg>
+  </div>
+  <section class="default-profile" id="default-profile" aria-labelledby="default-profile-heading" tabindex="-1">
+    <p class="eyebrow">Default text-only profile</p>
+    <h2 id="default-profile-heading">EmbeddingGemma 2</h2>
+    <div class="profile-spec">
+      <dl aria-label="Profile settings">
+        <div><dt>Profile key</dt><dd><code>embeddinggemma-2-text-768-v1</code></dd></div>
+        <div><dt>Ollama model</dt><dd><code>embeddinggemma-2:270m-q8_0-text</code></dd></div>
+        <div><dt>Dimensions</dt><dd>768</dd></div>
+      </dl>
+      <dl aria-label="Retrieval prompts">
+        <div><dt>Job criterion · Query prompt</dt><dd><code>task: search result | query: {text}</code></dd></div>
+        <div><dt>Experience entry · Document prompt</dt><dd><code>title: none | text: {text}</code></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  </section>
+  <section class="key-index" id="key-index" aria-labelledby="key-index-heading">
+    <div class="section-heading">
+      <h2 id="key-index-heading">Key reference</h2>
+      <p>Each relationship reads from child to parent. The left count is children per parent. The right count is parents per child.</p>
+      <p>Select an IDX badge to see the table’s explicitly declared indexes.</p>
+    </div>
+
+  <article class="table-entry" id="keys-embedding_profiles" data-table="embedding_profiles" data-pk="id">
+    <header class="table-header">
+      <h3><code>embedding_profiles</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(profile_key) · (id, dimensions)</code></p>
+    </header>
+
+
+    <details>
+      <summary>Columns <span class="count">8</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="profile_key"><dt><code>profile_<wbr>key</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="model_name"><dt><code>model_<wbr>name</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="model_revision"><dt><code>model_<wbr>revision</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="dimensions"><dt><code>dimensions</code></dt><dd><code>INTEGER</code> · required</dd></div><div class="col-detail" data-column="query_template"><dt><code>query_<wbr>template</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="document_template"><dt><code>document_<wbr>template</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="recipe_revision"><dt><code>recipe_<wbr>revision</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-embedding_inputs" data-table="embedding_inputs" data-pk="id">
+    <header class="table-header">
+      <h3><code>embedding_inputs</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(id, dimensions) · (user_id, profile_id, encoding_role, target_kind, target_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-embedding_inputs--users" data-source="embedding_inputs" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--embedding_profiles" data-source="embedding_inputs" data-target="embedding_profiles"
+            data-local="profile_id,dimensions" data-remote="id,dimensions" data-delete="NO ACTION"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(profile_id, dimensions)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-embedding_profiles"><code>embedding_profiles</code></a><code>(id, dimensions)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--job_posting_versions" data-source="embedding_inputs" data-target="job_posting_versions"
+            data-local="user_id,job_posting_version_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_posting_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_posting_versions"><code>job_posting_versions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--job_sections" data-source="embedding_inputs" data-target="job_sections"
+            data-local="user_id,job_section_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_section_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_sections"><code>job_sections</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--job_criteria" data-source="embedding_inputs" data-target="job_criteria"
+            data-local="user_id,job_criterion_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_criterion_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_criteria"><code>job_criteria</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--positions" data-source="embedding_inputs" data-target="positions"
+            data-local="user_id,position_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, position_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-positions"><code>positions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--position_responsibilities" data-source="embedding_inputs" data-target="position_responsibilities"
+            data-local="user_id,position_responsibility_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, position_responsibility_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-position_responsibilities"><code>position_responsibilities</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--experience_items" data-source="embedding_inputs" data-target="experience_items"
+            data-local="user_id,experience_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, experience_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-experience_items"><code>experience_items</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--credentials" data-source="embedding_inputs" data-target="credentials"
+            data-local="user_id,credential_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, credential_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-credentials"><code>credentials</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--resume_intros" data-source="embedding_inputs" data-target="resume_intros"
+            data-local="user_id,resume_intro_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, resume_intro_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-resume_intros"><code>resume_intros</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--resume_bullets" data-source="embedding_inputs" data-target="resume_bullets"
+            data-local="user_id,resume_bullet_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, resume_bullet_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-resume_bullets"><code>resume_bullets</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_inputs--resume_versions" data-source="embedding_inputs" data-target="resume_versions"
+            data-local="user_id,resume_version_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, resume_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 0..1 parents per child">
+            <code>0..*</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-resume_versions"><code>resume_versions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">18</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="profile_id"><dt><code>profile_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="dimensions"><dt><code>dimensions</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="encoding_role"><dt><code>encoding_<wbr>role</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="input_sha256"><dt><code>input_<wbr>sha256</code></dt><dd><code>BLOB</code> · required</dd></div><div class="col-detail" data-column="job_posting_version_id"><dt><code>job_<wbr>posting_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="job_section_id"><dt><code>job_<wbr>section_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="job_criterion_id"><dt><code>job_<wbr>criterion_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="position_id"><dt><code>position_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="position_responsibility_id"><dt><code>position_<wbr>responsibility_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="experience_id"><dt><code>experience_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="credential_id"><dt><code>credential_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="resume_intro_id"><dt><code>resume_<wbr>intro_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="resume_bullet_id"><dt><code>resume_<wbr>bullet_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="resume_version_id"><dt><code>resume_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="target_kind"><dt><code>target_<wbr>kind</code></dt><dd><code>TEXT</code> · generated · required</dd></div><div class="col-detail" data-column="target_id"><dt><code>target_<wbr>id</code></dt><dd><code>INTEGER</code> · generated · required</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-embedding_inputs" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>embedding_<wbr>inputs_<wbr>by_<wbr>job_<wbr>criterion</code></dt>
+          <dd><code>(user_id, job_criterion_id)</code><span class="index-predicate"><span class="eyebrow">Partial</span> <code>WHERE job_criterion_id IS NOT NULL</code></span></dd>
+        </div>
+        <div class="index-entry">
+          <dt><code>embedding_<wbr>inputs_<wbr>by_<wbr>resume_<wbr>version</code></dt>
+          <dd><code>(user_id, resume_version_id)</code><span class="index-predicate"><span class="eyebrow">Partial</span> <code>WHERE resume_version_id IS NOT NULL</code></span></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  <article class="table-entry" id="keys-embedding_vectors_768" data-table="embedding_vectors_768" data-pk="input_id">
+    <header class="table-header">
+      <h3><code>embedding_vectors_768</code></h3>
+      <p><strong>PK</strong> <code>(input_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-embedding_vectors_768--embedding_inputs" data-source="embedding_vectors_768" data-target="embedding_inputs"
+            data-local="input_id,dimensions" data-remote="id,dimensions" data-delete="CASCADE"
+            data-children="0..1" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(input_id, dimensions)</code></div>
+          <div class="relation-cardinality" aria-label="0..1 children per parent, 1 parents per child">
+            <code>0..1</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-embedding_inputs"><code>embedding_inputs</code></a><code>(id, dimensions)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">3</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="input_id"><dt><code>input_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="dimensions"><dt><code>dimensions</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="embedding"><dt><code>embedding</code></dt><dd><code>BLOB</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-embedding_queue" data-table="embedding_queue" data-pk="id">
+    <header class="table-header">
+      <h3><code>embedding_queue</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, job_criterion_id) · (user_id, resume_version_id) · (user_id, experience_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-embedding_queue--users" data-source="embedding_queue" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_queue--job_criteria" data-source="embedding_queue" data-target="job_criteria"
+            data-local="user_id,job_criterion_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..1" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, job_criterion_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..1 children per parent, 0..1 parents per child">
+            <code>0..1</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-job_criteria"><code>job_criteria</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_queue--resume_versions" data-source="embedding_queue" data-target="resume_versions"
+            data-local="user_id,resume_version_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..1" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, resume_version_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..1 children per parent, 0..1 parents per child">
+            <code>0..1</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-resume_versions"><code>resume_versions</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-embedding_queue--experience_items" data-source="embedding_queue" data-target="experience_items"
+            data-local="user_id,experience_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..1" data-parents="0..1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, experience_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..1 children per parent, 0..1 parents per child">
+            <code>0..1</code><span class="link-line is-optional" aria-hidden="true"></span><code>0..1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-experience_items"><code>experience_items</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+    <p class="register-notes">Each job queues an embedding target for the same user.</p>
+    <details>
+      <summary>Columns <span class="count">8</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="job_criterion_id"><dt><code>job_<wbr>criterion_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="resume_version_id"><dt><code>resume_<wbr>version_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="experience_id"><dt><code>experience_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · nullable</dd></div><div class="col-detail" data-column="claim_token"><dt><code>claim_<wbr>token</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="claimed_until"><dt><code>claimed_<wbr>until</code></dt><dd><code>INTEGER</code> · nullable</dd></div><div class="col-detail" data-column="last_error"><dt><code>last_<wbr>error</code></dt><dd><code>TEXT</code> · nullable</dd></div></dl>
+    </details>
+  </article>
+  </section>
+  <footer><a href="rsmx-er.html">← Schema overview</a></footer>
+</main>
+
+</body>
+</html>

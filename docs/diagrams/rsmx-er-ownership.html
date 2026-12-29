@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ownership and sources · rsmx</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --paper: #f5f5f5;
+  --paper-2: #ececec;
+  --ink: #2d3142;
+  --muted: #4f5d75;
+  --rule: rgba(45,49,66,.12);
+  --rule-solid: #bfc0c0;
+  --accent: #eb6c36;
+  --accent-tint: rgba(235,108,54,.08);
+  --link: #2e5aa8;
+  --sans: 'Geist', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+main { width: min(100% - 64px, 1232px); margin: auto; }
+.page-header { padding: 44px 0 20px; border-bottom: 1px solid var(--rule-solid); }
+.brand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.eyebrow { font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.brand-line a { font: 500 11px/1.4 var(--mono); }
+h1 { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; }
+.deck { max-width: 670px; margin-top: 14px; color: var(--muted); }
+.metrics { display: flex; gap: 24px; margin-top: 16px; font: 500 11px/1.5 var(--mono); }
+.metrics span + span::before { content: '·'; margin-right: 24px; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 0; }
+nav a { display: inline-block; color: var(--ink); text-decoration-color: var(--rule-solid); font-weight: 500; padding: 5px 0; }
+nav a:hover { color: var(--link); text-decoration-color: var(--link); }
+.panel, .key-index { scroll-margin-top: 24px; margin-bottom: 46px; }
+.section-heading { margin-bottom: 12px; padding-top: 14px; }
+.section-heading h2 { font: 400 30px/1.1 var(--serif); margin-bottom: 4px; }
+.section-heading p { color: var(--muted); max-width: 840px; }
+.diagram-container { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--rule-solid); border-radius: 8px; background: var(--paper-2); }
+svg { display: block; width: 100%; }
+svg text { fill: var(--ink); }
+.canvas { fill: var(--paper-2); }
+.node-bg { fill: var(--paper); stroke: var(--rule-solid); }
+.head-band, .type-tag, .key-chip { fill: var(--paper-2); }
+.focus-band { fill: var(--accent-tint); }
+.alternate { fill: var(--ink); opacity: .02; }
+.hairline { stroke: var(--rule-solid); fill: none; }
+.node-name, .column-name { font: 12px var(--sans); }
+.node-name { font-weight: 600; }
+.node-link:hover text, .node-link:focus-visible text { fill: var(--link); text-decoration: underline; }
+.sql-type { font: 9px var(--mono); fill: var(--muted); }
+.tag-text, .key-text, .cardinality, .action, .legend { font: 8px var(--mono); }
+.tag-text, .action, .legend { fill: var(--muted); }
+.tag-text { letter-spacing: .08em; font-weight: 600; }
+.cardinality { font-weight: 600; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.end-circle { fill: var(--paper-2); stroke: var(--muted); }
+.end-mark { fill: none; stroke: var(--muted); }
+.wire.optional { stroke-dasharray: 5 4; }
+.wire.focus-wire { stroke: var(--accent); stroke-width: 1.6; }
+.focus-action { font-weight: 600; fill: var(--ink); }
+.label-mask { fill: var(--paper-2); }
+.register-notes { color: var(--muted); margin: 8px 0 18px; max-width: 920px; }
+.table-entry { border-top: 1px solid var(--rule-solid); padding: 14px 0 18px; scroll-margin-top: 18px; }
+.table-entry:target, .relation:target { background: var(--accent-tint); }
+.table-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 0 8px; }
+.table-header h3 { font-weight: 600; font-size: 15px; }
+.table-header h3 code { font-size: .92em; }
+.table-header p { color: var(--muted); font-size: 12px; }
+.table-header strong { color: var(--ink); }
+.relationships { list-style: none; margin: 10px 0 0; padding: 0; }
+.relation { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(100px, .55fr) minmax(0, 1.32fr) 94px; gap: 10px 20px; align-items: center; padding: 10px 8px; border-top: 1px solid var(--rule); }
+.from, .to, .delete { min-width: 0; }
+.from > code, .to > code, .delete > code { display: block; }
+.to > code { color: var(--muted); }
+.relation-cardinality { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-line { border-top: 1px solid var(--muted); flex: 1; min-width: 10px; }
+.link-line.is-optional { border-top-style: dashed; }
+details { padding: 4px 8px 0; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: max-content; max-width: 100%; font-weight: 500; }
+.count { padding-left: 3px; font: 10px var(--mono); }
+.column-register { padding-top: 8px; display: grid; gap: 5px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr)); }
+.col-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.col-detail dt { color: var(--ink); }
+footer { padding: 18px 0 36px; border-top: 1px solid var(--rule-solid); }
+@media (max-width: 680px) {
+  main { width: calc(100% - 32px); }
+  .page-header { padding-top: 26px; }
+  h1 { font-size: 40px; }
+  .panel, .key-index { margin-bottom: 32px; }
+  .relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+  .from { grid-column: 1; grid-row: 1; }
+  .to { grid-column: 2; grid-row: 1; }
+  .relation-cardinality { grid-column: 1; grid-row: 2; }
+  .delete { grid-column: 2; grid-row: 2; }
+}
+@media print {
+  main { width: 100%; }
+  nav { display: none; }
+  .panel { break-inside: avoid; }
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0 !important; }
+}
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }
+  </style>
+</head>
+<body>
+<main id="top">
+
+  <header class="page-header">
+    <div class="spoke-header"><a href="rsmx-er.html">← Schema overview</a><a href="../../data/schema/schema.sql"><code>schema.sql</code></a></div>
+    <h1 id="detail-heading">Ownership and sources</h1>
+    <p class="detail-subtitle">Users own captured text and organizations. The migration ledger records installed schema versions.</p>
+  </header>
+  <nav class="context-links" aria-label="On this page"><a href="#ownership">Diagram</a><a href="#key-index">Key reference</a></nav>
+  <section class="panel" id="ownership" aria-labelledby="detail-heading">
+  <div class="diagram-container" tabindex="0" role="region" aria-label="Ownership and sources diagram">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1192 704" style="min-width: 1192px"
+         role="img" aria-labelledby="rsmx-schema-ownership-title rsmx-schema-ownership-desc">
+      <title id="rsmx-schema-ownership-title">Ownership and sources</title>
+      <desc id="rsmx-schema-ownership-desc">Users own captured text and organizations. The migration ledger records installed schema versions.</desc>
+      <rect class="canvas" x="0" y="0" width="1192" height="704"/>
+      <g data-link="fk-source_documents--users"><title>source_documents (user_id) references users (id). On delete CASCADE.</title><path class="wire" d="M 456 292 L 388 292 Q 380 292 380 284 L 380 216 Q 380 208 372 208 L 304 208"/><path class="end-mark" d="M 452 288 L 446 292 L 452 296"/><circle class="end-circle" cx="439" cy="292" r="3.3"/><path class="end-mark" d="M 308 204 V 212"/><path class="end-mark" d="M 318 204 V 212"/></g>
+<g data-link="fk-organizations--users"><title>organizations (user_id) references users (id). On delete CASCADE.</title><path class="wire" d="M 456 112 L 388 112 Q 380 112 380 120 L 380 184 Q 380 192 372 192 L 304 192"/><path class="end-mark" d="M 452 108 L 446 112 L 452 116"/><circle class="end-circle" cx="439" cy="112" r="3.3"/><path class="end-mark" d="M 308 188 V 196"/><path class="end-mark" d="M 318 188 V 196"/></g>
+<g data-link="fk-organization_industries--organizations"><title>organization_industries (user_id, organization_id) references organizations (user_id, id). On delete CASCADE.</title><path class="wire" d="M 872 112 L 804 112 Q 796 112 796 104 L 796 96 Q 796 88 788 88 L 720 88"/><path class="end-mark" d="M 868 108 L 862 112 L 868 116"/><circle class="end-circle" cx="855" cy="112" r="3.3"/><path class="end-mark" d="M 724 84 V 92"/><path class="end-mark" d="M 734 84 V 92"/></g>
+<rect class="label-mask" x="388" y="244" width="47.3" height="12" rx="2"/>
+<text class="action" x="411.65" y="253" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="388" y="146" width="47.3" height="12" rx="2"/>
+<text class="action" x="411.65" y="155" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="810.35" y="92" width="47.3" height="12" rx="2"/>
+<text class="action" x="834" y="101" text-anchor="middle">CASCADE</text>
+<g class="node" data-node="users"><title>users</title>
+<rect class="node-bg" x="40" y="152" width="264" height="84" rx="6"/>
+<path class="head-band" d="M 41 188 V 158 Q 41 153 46 153 H 298 Q 303 153 303 158 V 188 Z"/>
+<path class="hairline" d="M 40 188 H 304"/>
+<rect class="type-tag" x="52" y="162" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="173" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-users"><text class="node-name" x="102" y="175">users</text></a>
+<text class="column-name" x="52" y="204">id</text>
+<text class="sql-type" x="292" y="204" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="193" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="203" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="212" width="262" height="24"/>
+<text class="column-name" x="52" y="228">created_at</text>
+<text class="sql-type" x="292" y="228" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="organizations"><title>organizations</title>
+<rect class="node-bg" x="456" y="40" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 457 76 V 46 Q 457 41 462 41 H 714 Q 719 41 719 46 V 76 Z"/>
+<path class="hairline" d="M 456 76 H 720"/>
+<rect class="type-tag" x="468" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="61" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-organizations"><text class="node-name" x="518" y="63">organizations</text></a>
+<text class="column-name" x="468" y="92">id</text>
+<text class="sql-type" x="708" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="81" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="91" text-anchor="middle">PK</text>
+<rect class="alternate" x="457" y="100" width="262" height="24"/>
+<text class="column-name" x="468" y="116">user_id</text>
+<text class="sql-type" x="708" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="105" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="115" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="140">name</text>
+<text class="sql-type" x="708" y="140" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="source_documents"><title>source_documents</title>
+<rect class="node-bg" x="456" y="220" width="264" height="180" rx="6"/>
+<path class="head-band" d="M 457 256 V 226 Q 457 221 462 221 H 714 Q 719 221 719 226 V 256 Z"/>
+<path class="hairline" d="M 456 256 H 720"/>
+<rect class="type-tag" x="468" y="230" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="241" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-source_documents"><text class="node-name" x="518" y="243">source_documents</text></a>
+<text class="column-name" x="468" y="272">id</text>
+<text class="sql-type" x="708" y="272" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="261" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="271" text-anchor="middle">PK</text>
+<rect class="alternate" x="457" y="280" width="262" height="24"/>
+<text class="column-name" x="468" y="296">user_id</text>
+<text class="sql-type" x="708" y="296" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="625" y="285" width="27" height="14" rx="2"/>
+<text class="key-text" x="638.5" y="295" text-anchor="middle">FK</text>
+<text class="column-name" x="468" y="320">kind</text>
+<text class="sql-type" x="708" y="320" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="328" width="262" height="24"/>
+<text class="column-name" x="468" y="344">source_uri</text>
+<text class="sql-type" x="708" y="344" text-anchor="end">TEXT</text>
+<text class="column-name" x="468" y="368">content</text>
+<text class="sql-type" x="708" y="368" text-anchor="end">TEXT</text>
+<rect class="alternate" x="457" y="376" width="262" height="24"/>
+<text class="column-name" x="468" y="392">captured_at</text>
+<text class="sql-type" x="708" y="392" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="organization_industries"><title>organization_industries</title>
+<rect class="node-bg" x="872" y="40" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 873 76 V 46 Q 873 41 878 41 H 1130 Q 1135 41 1135 46 V 76 Z"/>
+<path class="hairline" d="M 872 76 H 1136"/>
+<rect class="type-tag" x="884" y="50" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="61" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-organization_industries"><text class="node-name" x="934" y="63">organization_industries</text></a>
+<text class="column-name" x="884" y="92">user_id</text>
+<text class="sql-type" x="1124" y="92" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="81" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="91" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="873" y="100" width="262" height="24"/>
+<text class="column-name" x="884" y="116">organization_id</text>
+<text class="sql-type" x="1124" y="116" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1018.5" y="105" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="1043.25" y="115" text-anchor="middle">PK · FK</text>
+<text class="column-name" x="884" y="140">industry_key</text>
+<text class="sql-type" x="1124" y="140" text-anchor="end">TEXT</text>
+<rect class="key-chip" x="1041" y="129" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="139" text-anchor="middle">PK</text>
+</g>
+<g class="node" data-node="schema_migrations"><title>schema_migrations</title>
+<rect class="node-bg" x="872" y="220" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 873 256 V 226 Q 873 221 878 221 H 1130 Q 1135 221 1135 226 V 256 Z"/>
+<path class="hairline" d="M 872 256 H 1136"/>
+<rect class="type-tag" x="884" y="230" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="241" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-schema_migrations"><text class="node-name" x="934" y="243">schema_migrations</text></a>
+<text class="column-name" x="884" y="272">version</text>
+<text class="sql-type" x="1124" y="272" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="261" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="271" text-anchor="middle">PK</text>
+<rect class="alternate" x="873" y="280" width="262" height="24"/>
+<text class="column-name" x="884" y="296">name</text>
+<text class="sql-type" x="1124" y="296" text-anchor="end">TEXT</text>
+<rect class="key-chip" x="1041" y="285" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="295" text-anchor="middle">UQ</text>
+<text class="column-name" x="884" y="320">applied_at</text>
+<text class="sql-type" x="1124" y="320" text-anchor="end">TEXT</text>
+</g>
+<path class="hairline" d="M 40 424 H 1152"/>
+<text class="queue-caption" x="40" y="450">Additional tables</text>
+<g class="node" data-node="intake_receipts"><title>intake_receipts</title>
+<rect class="node-bg" x="40" y="468" width="264" height="132" rx="6"/>
+<path class="head-band" d="M 41 504 V 474 Q 41 469 46 469 H 298 Q 303 469 303 474 V 504 Z"/>
+<path class="hairline" d="M 40 504 H 304"/>
+<rect class="type-tag" x="52" y="478" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="489" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-intake_receipts"><text class="node-name" x="102" y="491">intake_receipts</text></a>
+<text class="column-name" x="52" y="520">draft_id</text>
+<text class="sql-type" x="292" y="520" text-anchor="end">TEXT</text>
+<rect class="key-chip" x="209" y="509" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="519" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="528" width="262" height="24"/>
+<text class="column-name" x="52" y="544">user_id</text>
+<text class="sql-type" x="292" y="544" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="533" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="543" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="568">kind</text>
+<text class="sql-type" x="292" y="568" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="576" width="262" height="24"/>
+<text class="column-name" x="52" y="592">result_json</text>
+<text class="sql-type" x="292" y="592" text-anchor="end">TEXT</text>
+</g>
+<path class="hairline" d="M 40 640 H 1152"/>
+<text class="legend" x="40" y="664">PK · Primary key</text>
+<text class="legend" x="158" y="664">FK · Foreign key</text>
+<text class="legend" x="276" y="664">UQ · Unique column</text>
+<text class="legend" x="827" y="664">Dashed · Nullable FK</text>
+<text class="legend" x="1001" y="664">Action · On delete</text>
+<path class="wire" d="M 418 661 h 32"/>
+<path class="end-mark" d="M 422 657 V 665"/><path class="end-mark" d="M 432 657 V 665"/>
+<text class="legend" x="459" y="664">Exactly one</text>
+<path class="wire" d="M 545 661 h 32"/>
+<path class="end-mark" d="M 549 657 V 665"/><circle class="end-circle" cx="559" cy="661" r="3.3"/>
+<text class="legend" x="586" y="664">Zero or one</text>
+<path class="wire" d="M 676 661 h 32"/>
+<path class="end-mark" d="M 680 657 L 686 661 L 680 665"/><circle class="end-circle" cx="693" cy="661" r="3.3"/>
+<text class="legend" x="717" y="664">Zero or more</text>
+    </svg>
+  </div>
+
+  </section>
+  <section class="key-index" id="key-index" aria-labelledby="key-index-heading">
+    <div class="section-heading">
+      <h2 id="key-index-heading">Key reference</h2>
+      <p>Each relationship reads from child to parent. The left count is children per parent. The right count is parents per child.</p>
+
+    </div>
+
+  <article class="table-entry" id="keys-schema_migrations" data-table="schema_migrations" data-pk="version">
+    <header class="table-header">
+      <h3><code>schema_migrations</code></h3>
+      <p><strong>PK</strong> <code>(version)</code></p><p><strong>UQ</strong> <code>(name)</code></p>
+    </header>
+
+    <p class="register-notes">The migration runner records each installed version and its UTC application time here.</p>
+    <details>
+      <summary>Columns <span class="count">3</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="version"><dt><code>version</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="name"><dt><code>name</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="applied_at"><dt><code>applied_<wbr>at</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-users" data-table="users" data-pk="id">
+    <header class="table-header">
+      <h3><code>users</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p>
+    </header>
+
+
+    <details>
+      <summary>Columns <span class="count">2</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="created_at"><dt><code>created_<wbr>at</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-source_documents" data-table="source_documents" data-pk="id">
+    <header class="table-header">
+      <h3><code>source_documents</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-source_documents--users" data-source="source_documents" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">6</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="kind"><dt><code>kind</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="source_uri"><dt><code>source_<wbr>uri</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="content"><dt><code>content</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="captured_at"><dt><code>captured_<wbr>at</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-organizations" data-table="organizations" data-pk="id">
+    <header class="table-header">
+      <h3><code>organizations</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-organizations--users" data-source="organizations" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">3</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="name"><dt><code>name</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-organization_industries" data-table="organization_industries" data-pk="user_id,organization_id,industry_key">
+    <header class="table-header">
+      <h3><code>organization_industries</code></h3>
+      <p><strong>PK</strong> <code>(user_id, organization_id, industry_key)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-organization_industries--organizations" data-source="organization_industries" data-target="organizations"
+            data-local="user_id,organization_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, organization_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-organizations"><code>organizations</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">3</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="organization_id"><dt><code>organization_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 2 · FK · required</dd></div><div class="col-detail" data-column="industry_key"><dt><code>industry_<wbr>key</code></dt><dd><code>TEXT</code> · PK 3 · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-intake_receipts" data-table="intake_receipts" data-pk="draft_id">
+    <header class="table-header">
+      <h3><code>intake_receipts</code></h3>
+      <p><strong>PK</strong> <code>(draft_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-intake_receipts--users" data-source="intake_receipts" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">4</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="draft_id"><dt><code>draft_<wbr>id</code></dt><dd><code>TEXT</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="kind"><dt><code>kind</code></dt><dd><code>TEXT</code> · required</dd></div><div class="col-detail" data-column="result_json"><dt><code>result_<wbr>json</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  </section>
+  <footer><a href="rsmx-er.html">← Schema overview</a></footer>
+</main>
+
+</body>
+</html>

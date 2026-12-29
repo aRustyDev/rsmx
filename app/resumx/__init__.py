@@ -1,0 +1,1 @@
+"""rsmx local workspace scaffold."""

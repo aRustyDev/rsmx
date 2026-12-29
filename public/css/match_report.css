@@ -1,0 +1,27 @@
+h2 { font-size: 1rem; }
+.requirement {
+  background: var(--soft);
+  padding: .75rem 1rem;
+  border-radius: var(--radius-control);
+}
+.requirement h2 { margin-block-end: .15rem; }
+.rankings-heading { margin-block: 1.2rem .15rem; }
+.metric-note, #status { color: var(--muted); font-size: .875rem; }
+ol { margin: .65rem 0 0; padding-inline-start: 1.6rem; }
+li { border-block-start: 1px solid var(--rule); padding-block: .65rem; }
+li::marker { color: var(--accent); font-weight: 650; }
+summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .1rem .6rem;
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::before { content: ""; border: solid var(--accent); border-width: 0 2px 2px 0;
+  width: .45rem; height: .45rem; transform: translateY(-.12em) rotate(-45deg); }
+details[open] summary::before { transform: translateY(-.15em) rotate(45deg); }
+summary:focus-visible { border-radius: 3px; }
+.distance { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.evidence { color: var(--ink); padding: .45rem 0 0 1rem; }

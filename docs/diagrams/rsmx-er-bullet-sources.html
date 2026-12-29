@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Résumé bullet provenance · rsmx</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --paper: #f5f5f5;
+  --paper-2: #ececec;
+  --ink: #2d3142;
+  --muted: #4f5d75;
+  --rule: rgba(45,49,66,.12);
+  --rule-solid: #bfc0c0;
+  --accent: #eb6c36;
+  --accent-tint: rgba(235,108,54,.08);
+  --link: #2e5aa8;
+  --sans: 'Geist', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 14px/1.5 var(--sans); }
+a { color: var(--link); text-underline-offset: .2em; }
+a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+main { width: min(100% - 64px, 1232px); margin: auto; }
+.page-header { padding: 44px 0 20px; border-bottom: 1px solid var(--rule-solid); }
+.brand-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 18px; }
+.eyebrow { font: 500 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.brand-line a { font: 500 11px/1.4 var(--mono); }
+h1 { font: 400 48px/.98 var(--serif); letter-spacing: -.02em; }
+.deck { max-width: 670px; margin-top: 14px; color: var(--muted); }
+.metrics { display: flex; gap: 24px; margin-top: 16px; font: 500 11px/1.5 var(--mono); }
+.metrics span + span::before { content: '·'; margin-right: 24px; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 12px 0; }
+nav a { display: inline-block; color: var(--ink); text-decoration-color: var(--rule-solid); font-weight: 500; padding: 5px 0; }
+nav a:hover { color: var(--link); text-decoration-color: var(--link); }
+.panel, .key-index { scroll-margin-top: 24px; margin-bottom: 46px; }
+.section-heading { margin-bottom: 12px; padding-top: 14px; }
+.section-heading h2 { font: 400 30px/1.1 var(--serif); margin-bottom: 4px; }
+.section-heading p { color: var(--muted); max-width: 840px; }
+.diagram-container { width: 100%; min-width: 0; overflow-x: auto; border: 1px solid var(--rule-solid); border-radius: 8px; background: var(--paper-2); }
+svg { display: block; width: 100%; }
+svg text { fill: var(--ink); }
+.canvas { fill: var(--paper-2); }
+.node-bg { fill: var(--paper); stroke: var(--rule-solid); }
+.head-band, .type-tag, .key-chip { fill: var(--paper-2); }
+.focus-band { fill: var(--accent-tint); }
+.alternate { fill: var(--ink); opacity: .02; }
+.hairline { stroke: var(--rule-solid); fill: none; }
+.node-name, .column-name { font: 12px var(--sans); }
+.node-name { font-weight: 600; }
+.node-link:hover text, .node-link:focus-visible text { fill: var(--link); text-decoration: underline; }
+.sql-type { font: 9px var(--mono); fill: var(--muted); }
+.tag-text, .key-text, .cardinality, .action, .legend { font: 8px var(--mono); }
+.tag-text, .action, .legend { fill: var(--muted); }
+.tag-text { letter-spacing: .08em; font-weight: 600; }
+.cardinality { font-weight: 600; }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.end-circle { fill: var(--paper-2); stroke: var(--muted); }
+.end-mark { fill: none; stroke: var(--muted); }
+.wire.optional { stroke-dasharray: 5 4; }
+.wire.focus-wire { stroke: var(--accent); stroke-width: 1.6; }
+.focus-action { font-weight: 600; fill: var(--ink); }
+.label-mask { fill: var(--paper-2); }
+.register-notes { color: var(--muted); margin: 8px 0 18px; max-width: 920px; }
+.table-entry { border-top: 1px solid var(--rule-solid); padding: 14px 0 18px; scroll-margin-top: 18px; }
+.table-entry:target, .relation:target { background: var(--accent-tint); }
+.table-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 0 8px; }
+.table-header h3 { font-weight: 600; font-size: 15px; }
+.table-header h3 code { font-size: .92em; }
+.table-header p { color: var(--muted); font-size: 12px; }
+.table-header strong { color: var(--ink); }
+.relationships { list-style: none; margin: 10px 0 0; padding: 0; }
+.relation { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(100px, .55fr) minmax(0, 1.32fr) 94px; gap: 10px 20px; align-items: center; padding: 10px 8px; border-top: 1px solid var(--rule); }
+.from, .to, .delete { min-width: 0; }
+.from > code, .to > code, .delete > code { display: block; }
+.to > code { color: var(--muted); }
+.relation-cardinality { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.link-line { border-top: 1px solid var(--muted); flex: 1; min-width: 10px; }
+.link-line.is-optional { border-top-style: dashed; }
+details { padding: 4px 8px 0; font-size: 12px; color: var(--muted); }
+summary { cursor: pointer; width: max-content; max-width: 100%; font-weight: 500; }
+.count { padding-left: 3px; font: 10px var(--mono); }
+.column-register { padding-top: 8px; display: grid; gap: 5px 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr)); }
+.col-detail { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; border-bottom: 1px solid var(--rule); padding: 4px 0; }
+.col-detail dt { color: var(--ink); }
+footer { padding: 18px 0 36px; border-top: 1px solid var(--rule-solid); }
+@media (max-width: 680px) {
+  main { width: calc(100% - 32px); }
+  .page-header { padding-top: 26px; }
+  h1 { font-size: 40px; }
+  .panel, .key-index { margin-bottom: 32px; }
+  .relation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 16px; }
+  .from { grid-column: 1; grid-row: 1; }
+  .to { grid-column: 2; grid-row: 1; }
+  .relation-cardinality { grid-column: 1; grid-row: 2; }
+  .delete { grid-column: 2; grid-row: 2; }
+}
+@media print {
+  main { width: 100%; }
+  nav { display: none; }
+  .panel { break-inside: avoid; }
+  .diagram-container { overflow-x: visible; }
+  svg { min-width: 0 !important; }
+}
+.page-header { padding-top: 30px; }
+.spoke-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+.spoke-header > a { font-weight: 600; color: var(--link); }
+.panel { margin-top: 16px; }
+.context-links { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.detail-subtitle { color: var(--muted); margin-top: 8px; }
+.node-link .profile-link-label { fill: var(--link); }
+.default-profile {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--rule-solid);
+  border-radius: 8px;
+  scroll-margin-top: 18px;
+}
+.default-profile:target { outline: 2px solid var(--link); outline-offset: 3px; }
+.default-profile h2 { margin: 4px 0 12px; font: 400 30px/1.1 var(--serif); }
+.profile-spec {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 16px 24px;
+}
+.profile-spec dl { display: grid; align-content: start; gap: 8px; }
+.profile-spec div { padding-top: 8px; border-top: 1px solid var(--rule); }
+.profile-spec dt { color: var(--muted); font-size: 12px; }
+.profile-spec dd { margin-top: 2px; }
+@media (max-width: 680px) {
+  .default-profile { padding: 12px 16px 16px; }
+  .profile-spec { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .default-profile { break-inside: avoid; }
+}
+
+.index-link .type-tag { stroke: var(--rule-solid); }
+.index-link .tag-text { fill: var(--link); }
+.index-link:hover .type-tag, .index-link:focus-visible .type-tag { stroke: var(--link); }
+.index-register { margin: 14px 8px 0; border-top: 1px solid var(--rule); scroll-margin-top: 18px; }
+.index-register:target { outline: 2px solid var(--link); outline-offset: 4px; }
+.index-register h4 { margin: 10px 0 4px; }
+.index-entry { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 4px 16px; padding: 5px 0; }
+.index-entry + .index-entry { border-top: 1px solid var(--rule); }
+.index-entry dd { color: var(--muted); }
+.index-predicate { display: block; }
+@media (max-width: 680px) {
+  .index-entry { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media print {
+  .index-entry { break-inside: avoid; }
+}
+
+.queue-caption { font: 600 14px var(--sans); }
+  </style>
+</head>
+<body>
+<main id="top">
+
+  <header class="page-header">
+    <div class="spoke-header"><a href="rsmx-er.html">← Schema overview</a><a href="../../data/schema/schema.sql"><code>schema.sql</code></a></div>
+    <h1 id="detail-heading">Résumé bullet provenance</h1>
+    <p class="detail-subtitle">Each source link joins one reusable résumé bullet to one experience item.</p>
+  </header>
+  <nav class="context-links" aria-label="On this page"><a href="#bullet-sources">Diagram</a><a href="#key-index">Key reference</a></nav>
+  <section class="panel" id="bullet-sources" aria-labelledby="detail-heading">
+  <div class="diagram-container" tabindex="0" role="region" aria-label="Résumé bullet provenance diagram">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1192 380" style="min-width: 1192px"
+         role="img" aria-labelledby="rsmx-schema-bullet-sources-title rsmx-schema-bullet-sources-desc">
+      <title id="rsmx-schema-bullet-sources-title">Résumé bullet provenance</title>
+      <desc id="rsmx-schema-bullet-sources-desc">Each source link joins one reusable résumé bullet to one experience item.</desc>
+      <rect class="canvas" x="0" y="0" width="1192" height="380"/>
+      <g data-link="fk-resume_bullet_sources--resume_bullets"><title>resume_bullet_sources (user_id, bullet_id) references resume_bullets (user_id, id). On delete CASCADE.</title><path class="wire" d="M 456 180 L 388 180 Q 380 180 380 172 L 380 132 Q 380 124 372 124 L 304 124"/><path class="end-mark" d="M 452 176 L 446 180 L 452 184"/><circle class="end-circle" cx="439" cy="180" r="3.3"/><path class="end-mark" d="M 308 120 V 128"/><path class="end-mark" d="M 318 120 V 128"/></g>
+<g data-link="fk-resume_bullet_sources--experience_items"><title>resume_bullet_sources (user_id, experience_id) references experience_items (user_id, id). On delete NO ACTION.</title><path class="wire" d="M 720 204 L 788 204 Q 796 204 796 196 L 796 104 Q 796 96 804 96 L 872 96"/><path class="end-mark" d="M 724 200 L 730 204 L 724 208"/><circle class="end-circle" cx="737" cy="204" r="3.3"/><path class="end-mark" d="M 868 92 V 100"/><path class="end-mark" d="M 858 92 V 100"/></g>
+<rect class="label-mask" x="394.35" y="160" width="47.3" height="12" rx="2"/>
+<text class="action" x="418" y="169" text-anchor="middle">CASCADE</text>
+<rect class="label-mask" x="804" y="144" width="57.1" height="12" rx="2"/>
+<text class="action" x="832.55" y="153" text-anchor="middle">NO ACTION</text>
+<g class="node" data-node="resume_bullets"><title>resume_bullets</title>
+<rect class="node-bg" x="40" y="76" width="264" height="132" rx="6"/>
+<path class="head-band" d="M 41 112 V 82 Q 41 77 46 77 H 298 Q 303 77 303 82 V 112 Z"/>
+<path class="hairline" d="M 40 112 H 304"/>
+<rect class="type-tag" x="52" y="86" width="40" height="16" rx="2"/><text class="tag-text" x="72" y="97" text-anchor="middle">TABLE</text>
+<a class="node-link" href="#keys-resume_bullets"><text class="node-name" x="102" y="99">resume_bullets</text></a>
+<text class="column-name" x="52" y="128">id</text>
+<text class="sql-type" x="292" y="128" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="117" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="127" text-anchor="middle">PK</text>
+<rect class="alternate" x="41" y="136" width="262" height="24"/>
+<text class="column-name" x="52" y="152">user_id</text>
+<text class="sql-type" x="292" y="152" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="209" y="141" width="27" height="14" rx="2"/>
+<text class="key-text" x="222.5" y="151" text-anchor="middle">FK</text>
+<text class="column-name" x="52" y="176">perspective</text>
+<text class="sql-type" x="292" y="176" text-anchor="end">TEXT</text>
+<rect class="alternate" x="41" y="184" width="262" height="24"/>
+<text class="column-name" x="52" y="200">content</text>
+<text class="sql-type" x="292" y="200" text-anchor="end">TEXT</text>
+</g>
+<g class="node" data-node="resume_bullet_sources"><title>resume_bullet_sources</title>
+<rect class="node-bg" x="456" y="108" width="264" height="108" rx="6"/>
+<path class="head-band" d="M 457 144 V 114 Q 457 109 462 109 H 714 Q 719 109 719 114 V 144 Z"/>
+<path class="hairline" d="M 456 144 H 720"/>
+<a class="node-link index-link" href="#indexes-resume_bullet_sources" aria-label="1 declared index for resume_bullet_sources"><rect class="type-tag" x="468" y="118" width="40" height="16" rx="2"/><text class="tag-text" x="488" y="129" text-anchor="middle">1 IDX</text></a>
+<a class="node-link" href="#keys-resume_bullet_sources"><text class="node-name" x="518" y="131">resume_bullet_sources</text></a>
+<text class="column-name" x="468" y="160">user_id</text>
+<text class="sql-type" x="708" y="160" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="149" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="159" text-anchor="middle">PK · FK</text>
+<rect class="alternate" x="457" y="168" width="262" height="24"/>
+<text class="column-name" x="468" y="184">bullet_id</text>
+<text class="sql-type" x="708" y="184" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="173" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="183" text-anchor="middle">PK · FK</text>
+<text class="column-name" x="468" y="208">experience_id</text>
+<text class="sql-type" x="708" y="208" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="602.5" y="197" width="49.5" height="14" rx="2"/>
+<text class="key-text" x="627.25" y="207" text-anchor="middle">PK · FK</text>
+</g>
+<g class="node" data-node="experience_items"><title>experience_items</title>
+<rect class="node-bg" x="872" y="48" width="264" height="228" rx="6"/>
+<path class="head-band" d="M 873 84 V 54 Q 873 49 878 49 H 1130 Q 1135 49 1135 54 V 84 Z"/>
+<path class="hairline" d="M 872 84 H 1136"/>
+<rect class="type-tag" x="884" y="58" width="40" height="16" rx="2"/><text class="tag-text" x="904" y="69" text-anchor="middle">TABLE</text>
+<a class="node-link" href="rsmx-er.html#table-experience_items"><text class="node-name" x="934" y="71">experience_items</text></a>
+<text class="column-name" x="884" y="100">id</text>
+<text class="sql-type" x="1124" y="100" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="89" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="99" text-anchor="middle">PK</text>
+<rect class="alternate" x="873" y="108" width="262" height="24"/>
+<text class="column-name" x="884" y="124">position_id</text>
+<text class="sql-type" x="1124" y="124" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="113" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="123" text-anchor="middle">FK</text>
+<text class="column-name" x="884" y="148">source_document_id</text>
+<text class="sql-type" x="1124" y="148" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="137" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="147" text-anchor="middle">FK</text>
+<rect class="alternate" x="873" y="156" width="262" height="24"/>
+<text class="column-name" x="884" y="172">kind</text>
+<text class="sql-type" x="1124" y="172" text-anchor="end">TEXT</text>
+<text class="column-name" x="884" y="196">content</text>
+<text class="sql-type" x="1124" y="196" text-anchor="end">TEXT</text>
+<rect class="alternate" x="873" y="204" width="262" height="24"/>
+<text class="column-name" x="884" y="220">confirmed_at</text>
+<text class="sql-type" x="1124" y="220" text-anchor="end">TEXT</text>
+<text class="column-name" x="884" y="244">user_id</text>
+<text class="sql-type" x="1124" y="244" text-anchor="end">INTEGER</text>
+<rect class="key-chip" x="1041" y="233" width="27" height="14" rx="2"/>
+<text class="key-text" x="1054.5" y="243" text-anchor="middle">FK</text>
+<a class="node-link" href="rsmx-er.html#table-experience_items"><text class="sql-type" x="884" y="268">+ 4 more columns · table details</text></a>
+</g>
+<path class="hairline" d="M 40 316 H 1152"/>
+<text class="legend" x="40" y="340">PK · Primary key</text>
+<text class="legend" x="158" y="340">FK · Foreign key</text>
+<text class="legend" x="276" y="340">UQ · Unique column</text>
+<text class="legend" x="827" y="340">Dashed · Nullable FK</text>
+<text class="legend" x="1001" y="340">Action · On delete</text>
+<path class="wire" d="M 418 337 h 32"/>
+<path class="end-mark" d="M 422 333 V 341"/><path class="end-mark" d="M 432 333 V 341"/>
+<text class="legend" x="459" y="340">Exactly one</text>
+<path class="wire" d="M 545 337 h 32"/>
+<path class="end-mark" d="M 549 333 V 341"/><circle class="end-circle" cx="559" cy="337" r="3.3"/>
+<text class="legend" x="586" y="340">Zero or one</text>
+<path class="wire" d="M 676 337 h 32"/>
+<path class="end-mark" d="M 680 333 L 686 337 L 680 341"/><circle class="end-circle" cx="693" cy="337" r="3.3"/>
+<text class="legend" x="717" y="340">Zero or more</text>
+    </svg>
+  </div>
+
+  </section>
+  <section class="key-index" id="key-index" aria-labelledby="key-index-heading">
+    <div class="section-heading">
+      <h2 id="key-index-heading">Key reference</h2>
+      <p>Each relationship reads from child to parent. The left count is children per parent. The right count is parents per child.</p>
+      <p>Select an IDX badge to see the table’s explicitly declared indexes.</p>
+    </div>
+
+  <article class="table-entry" id="keys-resume_bullets" data-table="resume_bullets" data-pk="id">
+    <header class="table-header">
+      <h3><code>resume_bullets</code></h3>
+      <p><strong>PK</strong> <code>(id)</code></p><p><strong>UQ</strong> <code>(user_id, id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-resume_bullets--users" data-source="resume_bullets" data-target="users"
+            data-local="user_id" data-remote="id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-users"><code>users</code></a><code>(id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">4</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="id"><dt><code>id</code></dt><dd><code>INTEGER</code> · PK 1 · required</dd></div><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · FK · required</dd></div><div class="col-detail" data-column="perspective"><dt><code>perspective</code></dt><dd><code>TEXT</code> · nullable</dd></div><div class="col-detail" data-column="content"><dt><code>content</code></dt><dd><code>TEXT</code> · required</dd></div></dl>
+    </details>
+  </article>
+  <article class="table-entry" id="keys-resume_bullet_sources" data-table="resume_bullet_sources" data-pk="user_id,bullet_id,experience_id">
+    <header class="table-header">
+      <h3><code>resume_bullet_sources</code></h3>
+      <p><strong>PK</strong> <code>(user_id, bullet_id, experience_id)</code></p>
+    </header>
+    <ul class="relationships">
+        <li class="relation" id="fk-resume_bullet_sources--resume_bullets" data-source="resume_bullet_sources" data-target="resume_bullets"
+            data-local="user_id,bullet_id" data-remote="user_id,id" data-delete="CASCADE"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, bullet_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="#keys-resume_bullets"><code>resume_bullets</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>CASCADE</code></div>
+        </li>
+        <li class="relation" id="fk-resume_bullet_sources--experience_items" data-source="resume_bullet_sources" data-target="experience_items"
+            data-local="user_id,experience_id" data-remote="user_id,id" data-delete="NO ACTION"
+            data-children="0..*" data-parents="1">
+          <div class="from"><span class="eyebrow">Child FK</span><code>(user_id, experience_id)</code></div>
+          <div class="relation-cardinality" aria-label="0..* children per parent, 1 parents per child">
+            <code>0..*</code><span class="link-line" aria-hidden="true"></span><code>1</code>
+          </div>
+          <div class="to"><a href="rsmx-er.html#table-experience_items"><code>experience_items</code></a><code>(user_id, id)</code></div>
+          <div class="delete"><span class="eyebrow">On delete</span><code>NO ACTION</code></div>
+        </li></ul>
+
+    <details>
+      <summary>Columns <span class="count">3</span></summary>
+      <dl class="column-register"><div class="col-detail" data-column="user_id"><dt><code>user_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 1 · FK · required</dd></div><div class="col-detail" data-column="bullet_id"><dt><code>bullet_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 2 · FK · required</dd></div><div class="col-detail" data-column="experience_id"><dt><code>experience_<wbr>id</code></dt><dd><code>INTEGER</code> · PK 3 · FK · required</dd></div></dl>
+    </details>
+    <section class="index-register" id="indexes-resume_bullet_sources" tabindex="-1">
+      <h4 class="eyebrow">Indexes</h4>
+      <dl>
+        <div class="index-entry">
+          <dt><code>resume_<wbr>bullet_<wbr>sources_<wbr>by_<wbr>experience</code></dt>
+          <dd><code>(user_id, experience_id)</code></dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+  </section>
+  <footer><a href="rsmx-er.html">← Schema overview</a></footer>
+</main>
+
+</body>
+</html>
