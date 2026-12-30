@@ -90,11 +90,15 @@ class PluginWorkspaceTests(TestCase):
 
 
 class PluginStdioTests(IsolatedAsyncioTestCase):
-    def _server(self, manifest, plugin_root, placeholder, config):
+    def _server(self, manifest, plugin_root, config, *, placeholder=None):
         entry = json.loads((ROOT / manifest).read_text(encoding="utf-8"))["mcpServers"]["rsmx"]
+        args = entry["args"]
+        if placeholder is not None:
+            args = [arg.replace(placeholder, str(plugin_root)) for arg in args]
         return StdioServerParameters(
             command=entry["command"],
-            args=[arg.replace(placeholder, str(plugin_root)) for arg in entry["args"]],
+            args=args,
+            cwd=plugin_root / entry["cwd"] if "cwd" in entry else config.parent,
             env={"RSMX_WORKSPACE_CONFIG": str(config), "UV_CACHE_DIR": str(config.parent / "uv-cache")},
         )
 
@@ -120,8 +124,8 @@ class PluginStdioTests(IsolatedAsyncioTestCase):
                 " patch('resumx.editor.index_single_posting'):\n"
                 "    asyncio.run(main())\n", encoding="utf-8",
             )
-            claude = self._server("packaging/claude-mcp.json", claude_root, "${CLAUDE_PLUGIN_ROOT}", config)
-            codex = self._server("packaging/codex-mcp.json", codex_root, "${PLUGIN_ROOT}", config)
+            claude = self._server("packaging/claude-mcp.json", claude_root, config, placeholder="${CLAUDE_PLUGIN_ROOT}")
+            codex = self._server("packaging/codex-mcp.json", codex_root, config)
             async with stdio_client(claude) as streams_a, ClientSession(*streams_a) as client_a, \
                        stdio_client(codex) as streams_b, ClientSession(*streams_b) as client_b:
                 await client_a.initialize()
@@ -184,7 +188,7 @@ class PluginStdioTests(IsolatedAsyncioTestCase):
 
             reinstall = folder / "Reinstalled Codex plugin cache"
             _provision(reinstall)
-            codex = self._server("packaging/codex-mcp.json", reinstall, "${PLUGIN_ROOT}", config)
+            codex = self._server("packaging/codex-mcp.json", reinstall, config)
             async with stdio_client(codex) as streams, ClientSession(*streams) as client:
                 await client.initialize()
                 reopened = await client.call_tool("get_match_report", {"match_run_id": run_id})

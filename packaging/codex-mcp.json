@@ -3,9 +3,8 @@
     "rsmx": {
       "type": "stdio",
       "command": "uv",
+      "cwd": ".",
       "args": [
-        "--directory",
-        "${PLUGIN_ROOT}",
         "run",
         "--offline",
         "--no-project",
