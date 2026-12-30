@@ -8,21 +8,63 @@
     <link rel="stylesheet" href="../css/editor.css">
   </head>
   <body>
-    <main>
-      <p class="brand" data-brand></p>
-      <h1>Edit your information</h1>
+    <!-- workspace-markup:start -->
+    <main id="workspace">
+      <header class="editor-header">
+        <h1 class="brand"><button type="button" class="brand-home" data-brand data-home aria-label="rsmx home"></button></h1>
+        <div class="editor-settings" role="group" aria-label="Editor settings">
+          <button type="button" id="editor-width" aria-label="Editor width"
+            aria-describedby="editor-width-description" title="Editor width">
+            <span class="width-icon" aria-hidden="true"></span>
+          </button>
+          <button type="button" id="editor-theme" aria-label="Dark theme"
+            aria-pressed="false" title="Switch to dark theme">
+            <span aria-hidden="true">☼</span>
+          </button>
+        </div>
+        <span id="editor-width-description" class="visually-hidden" role="status"></span>
+      </header>
       <div id="status" role="status"
         aria-live="polite">Connecting…</div>
-      <nav id="tabs" aria-label="Information type"></nav>
+      <div id="import-review" hidden></div>
+      <nav id="tabs" aria-label="Workspace sections"></nav>
+      <div class="section-header" id="section-header">
+        <h2 id="section-heading" tabindex="-1"></h2>
+        <div id="section-actions" role="group" aria-labelledby="section-heading"></div>
+      </div>
+      <div id="me-navigation" role="group" aria-label="Me sections" hidden></div>
+      <header id="record-header" hidden></header>
       <div class="layout">
+        <nav id="record-navigation" hidden></nav>
         <div id="list" class="list" aria-label="Saved entries"></div>
         <section id="editor" aria-label="Selected entry"></section>
       </div>
+      <footer id="view-footer" hidden>
+        <div id="resume-export-options"></div>
+        <div id="view-actions" role="group" aria-label="Résumé actions"></div>
+      </footer>
+      <dialog id="workspace-dialog" aria-labelledby="dialog-title">
+        <div id="dialog-content">
+          <header class="dialog-header">
+            <h2 id="dialog-title" tabindex="-1"></h2>
+            <button type="button" id="dialog-close" aria-label="Close dialog">×</button>
+          </header>
+          <div id="dialog-body">
+            <p id="dialog-status" role="status" hidden></p>
+            <div id="dialog-fields"></div>
+          </div>
+        </div>
+        <div id="discard-content" hidden>
+          <h2 id="discard-title">Discard unsaved changes?</h2>
+          <p id="discard-description">Your edits to this draft will be lost.</p>
+          <div class="actions dialog-actions">
+            <button type="button" id="keep-editing">Keep editing</button>
+            <button type="button" id="discard-draft" class="destructive">Discard changes</button>
+          </div>
+        </div>
+      </dialog>
     </main>
     <template id="resume-export">
-      <h2></h2>
-      <button type="button" class="primary" data-export-toggle
-        aria-controls="resume-export-formats" aria-expanded="false">Export</button>
       <fieldset id="resume-export-formats" hidden>
         <legend>File format</legend>
         <div class="actions">
@@ -30,14 +72,12 @@
           <button type="button" data-format="pdf">PDF (.pdf)</button>
         </div>
       </fieldset>
-      <p data-download-requirement hidden>Open rsmx in an MCP host that supports file downloads.</p>
     </template>
     <template id="job-import">
       <form>
-        <h2>Import Job Description</h2>
         <label>
           Source
-          <select name="source">
+          <select name="source" aria-describedby="import-source-help">
             <option value="text">Paste text</option>
             <option value="file">Local file</option>
             <option value="url">URL</option>
@@ -45,7 +85,7 @@
         </label>
         <label data-import-source="text">
           Job description
-          <textarea name="text" required></textarea>
+          <textarea name="text" dir="auto" required></textarea>
         </label>
         <label data-import-source="file" hidden>
           UTF-8 text or Markdown file (.txt, .md, .markdown)
@@ -53,19 +93,20 @@
         </label>
         <label data-import-source="url" hidden>
           Job posting URL
-          <input name="url" type="url" maxlength="2048" required disabled>
+          <input name="url" type="url" dir="ltr" maxlength="2048" required disabled>
         </label>
-        <p data-url-help hidden>The chat assistant will read the page with its browser tool and open a review in rsmx.</p>
+        <p id="import-source-help"></p>
         <label data-browser-fallback hidden>
           Copy this request into chat
-          <textarea name="browserRequest" readonly></textarea>
+          <textarea name="browserRequest" dir="ltr" readonly></textarea>
         </label>
         <div class="actions">
-          <button type="submit" class="primary">Continue to review</button>
+          <button type="submit" class="primary">Add job details</button>
           <button type="button" data-cancel-import>Cancel</button>
         </div>
       </form>
     </template>
+    <!-- workspace-markup:end -->
     <script src="../js/theme.js"></script>
     <script src="../js/editor.js"></script>
   </body>

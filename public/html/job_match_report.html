@@ -9,15 +9,17 @@
 </head>
 <body>
   <main>
-    <p class="brand" data-brand></p>
-    <p id="message">Waiting for a report.</p>
+    <p class="brand"><button type="button" class="brand-home" data-brand data-home aria-label="rsmx home" disabled></button></p>
+    <h1 id="title"><bdi>Fit report</bdi></h1>
+    <p id="message" role="status"><bdi>Waiting for a report.</bdi></p>
     <section id="report" hidden>
-      <h1 id="title"></h1>
-      <p class="meta" id="metadata"></p>
+      <p class="meta" id="metadata"><bdi dir="ltr"></bdi></p>
+      <ul class="outcome-counts" id="outcome-counts" role="list" aria-label="Criterion outcomes"></ul>
       <div id="criteria"></div>
     </section>
   </main>
   <script src="../js/theme.js"></script>
+  <script src="../js/report_view.js"></script>
   <script src="../js/job_match_report.js"></script>
 </body>
 </html>

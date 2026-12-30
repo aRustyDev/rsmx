@@ -6,15 +6,23 @@ import hashlib
 import json
 
 from .intake import _owner, organization
+from .bullet_review import read_bullets
 from .migrate import connect, immediate_transaction, initialize
+from .resume_editor import read_contact, read_resumes, save_contact, save_resume_version
 from .worker import index_single_posting, start_worker
 
 
 EDITOR_READ_SCHEMA = {'type': 'object', 'properties': {}, 'additionalProperties': False}
+JOB_READ_SCHEMA = {
+    'type': 'object',
+    'properties': {'job_version_id': {'type': 'integer', 'minimum': 1, 'maximum': 2**63 - 1}},
+    'required': ['job_version_id'],
+    'additionalProperties': False,
+}
 EDITOR_SAVE_SCHEMA = {
     'type': 'object',
     'properties': {
-        'kind': {'enum': ['job', 'position', 'experience', 'credential']},
+        'kind': {'enum': ['job', 'position', 'experience', 'credential', 'about', 'resume']},
         'item': {'type': 'object'},
     },
     'required': ['kind', 'item'],
@@ -26,43 +34,76 @@ def _revision(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
 
 
+_JOB_VERSION_SELECT = '''
+    SELECT v.*, o.name AS organization, s.content AS source_text, s.source_uri AS source_url
+    FROM job_posting_versions v
+    JOIN source_documents s ON s.user_id=v.user_id AND s.id=v.source_document_id
+    LEFT JOIN organizations o ON o.user_id=v.user_id AND o.id=v.organization_id
+'''
+
+
+def _job_record(conn, row, versions):
+    owner = row['user_id']
+    criteria = [dict(r) for r in conn.execute('''
+        SELECT c.*, o.name AS credential_issuer FROM job_criteria c
+        LEFT JOIN organizations o ON o.user_id=c.user_id AND o.id=c.credential_issuer_id
+        WHERE c.user_id=? AND c.job_posting_version_id=? ORDER BY c.ordinal
+    ''', (owner, row['id']))]
+    sections = [dict(r) for r in conn.execute('SELECT * FROM job_sections WHERE user_id=? AND job_posting_version_id=? ORDER BY ordinal', (owner, row['id']))]
+    locations = [dict(r) for r in conn.execute('SELECT * FROM job_locations WHERE user_id=? AND job_posting_version_id=? ORDER BY ordinal', (owner, row['id']))]
+    revision = _revision([dict(row), criteria, sections, locations])
+    return {
+        'id': row['id'], 'job_posting_id': row['job_posting_id'], 'version_no': row['version_no'],
+        'versions': versions, 'revision': revision, 'title': row['title'],
+        'organization': row['organization'], 'source_text': row['source_text'],
+        'source_url': row['source_url'],
+        'criteria': [{k: c[k] for k in ('id', 'kind', 'priority', 'content', 'min_experience_months',
+                     'credential_kind', 'credential_key', 'credential_issuer', 'source_start', 'source_end')}
+                     for c in criteria],
+    }
+
+
+def get_job_version(path, version_id):
+    initialize(path)
+    with closing(connect(path)) as conn:
+        conn.execute('BEGIN')
+        owner = _owner(conn)
+        row = conn.execute(_JOB_VERSION_SELECT + ' WHERE v.user_id=? AND v.id=?', (owner, version_id)).fetchone()
+        if row is None:
+            raise ValueError('Job posting version was not found.')
+        versions = [dict(version) for version in conn.execute('''
+            SELECT id, version_no FROM job_posting_versions
+            WHERE user_id=? AND job_posting_id=? ORDER BY version_no DESC
+        ''', (owner, row['job_posting_id']))]
+        return {'item': _job_record(conn, row, versions)}
+
+
 def _read_data(conn, owner):
-    data = {'jobs': [], 'positions': [], 'experiences': [], 'credentials': [], 'resume_versions': []}
+    data = {'jobs': [], 'positions': [], 'experiences': [], 'credentials': [], 'bullets': [], 'resume_versions': [],
+            'about': read_contact(conn, owner), 'resumes': []}
     if owner is None:
         return data
-    jobs = conn.execute('''
-        SELECT v.*, o.name AS organization, s.content AS source_text, s.source_uri AS source_url
-        FROM job_posting_versions v
-        JOIN source_documents s ON s.user_id=v.user_id AND s.id=v.source_document_id
-        LEFT JOIN organizations o ON o.user_id=v.user_id AND o.id=v.organization_id
+    versions = {}
+    for version in conn.execute('''
+        SELECT job_posting_id, id, version_no FROM job_posting_versions
+        WHERE user_id=? ORDER BY job_posting_id, version_no DESC
+    ''', (owner,)):
+        versions.setdefault(version['job_posting_id'], []).append({
+            'id': version['id'], 'version_no': version['version_no'],
+        })
+    jobs = conn.execute(_JOB_VERSION_SELECT + '''
         WHERE v.user_id=? AND v.version_no=(SELECT max(v2.version_no) FROM job_posting_versions v2
             WHERE v2.user_id=v.user_id AND v2.job_posting_id=v.job_posting_id)
         ORDER BY v.id DESC
     ''', (owner,)).fetchall()
-    for row in jobs:
-        criteria = [dict(r) for r in conn.execute('''
-            SELECT c.*, o.name AS credential_issuer FROM job_criteria c
-            LEFT JOIN organizations o ON o.user_id=c.user_id AND o.id=c.credential_issuer_id
-            WHERE c.user_id=? AND c.job_posting_version_id=? ORDER BY c.ordinal
-        ''', (owner, row['id']))]
-        sections = [dict(r) for r in conn.execute('SELECT * FROM job_sections WHERE user_id=? AND job_posting_version_id=? ORDER BY ordinal', (owner, row['id']))]
-        locations = [dict(r) for r in conn.execute('SELECT * FROM job_locations WHERE user_id=? AND job_posting_version_id=? ORDER BY ordinal', (owner, row['id']))]
-        revision = _revision([dict(row), criteria, sections, locations])
-        data['jobs'].append({
-            'id': row['id'], 'revision': revision, 'title': row['title'],
-            'organization': row['organization'], 'source_text': row['source_text'],
-            'source_url': row['source_url'],
-            'criteria': [{k: c[k] for k in ('id', 'kind', 'priority', 'content', 'min_experience_months',
-                         'credential_kind', 'credential_key', 'credential_issuer', 'source_start', 'source_end')}
-                        for c in criteria],
-        })
+    data['jobs'] = [_job_record(conn, row, versions[row['job_posting_id']]) for row in jobs]
     for name, query, fields in (
         ('positions', '''SELECT p.*, o.name AS organization FROM positions p
             LEFT JOIN organizations o ON o.user_id=p.user_id AND o.id=p.organization_id WHERE p.user_id=? ORDER BY p.id''',
          ('id', 'title', 'organization', 'summary', 'start_date', 'end_date', 'is_current')),
         ('experiences', '''SELECT e.*, s.content AS source_text FROM experience_items e
             LEFT JOIN source_documents s ON s.user_id=e.user_id AND s.id=e.source_document_id WHERE e.user_id=? ORDER BY e.id''',
-         ('id', 'position_id', 'kind', 'content', 'start_date', 'end_date', 'source_text', 'source_start', 'source_end')),
+         ('id', 'position_id', 'kind', 'content', 'start_date', 'end_date', 'source_text', 'source_start', 'source_end', 'confirmed_at')),
         ('credentials', '''SELECT c.*, o.name AS issuer, s.content AS source_text FROM credentials c
             LEFT JOIN organizations o ON o.user_id=c.user_id AND o.id=c.issuer_organization_id
             LEFT JOIN source_documents s ON s.user_id=c.user_id AND s.id=c.source_document_id WHERE c.user_id=? ORDER BY c.id''',
@@ -72,6 +113,8 @@ def _read_data(conn, owner):
             item = {key: row[key] for key in fields}
             item['revision'] = _revision(dict(row))
             data[name].append(item)
+    data['resumes'] = read_resumes(conn, owner)
+    data['bullets'] = read_bullets(conn, owner)
     data['resume_versions'] = [dict(row) for row in conn.execute("""
         SELECT v.id, r.name, v.version_no
         FROM resume_versions v
@@ -125,14 +168,24 @@ def _dates(item, first, last):
 
 
 def save_editor_item(path, kind, item):
+    if not isinstance(item, dict):
+        raise ValueError('Provide a valid editor record.')
+    if kind == 'about':
+        return save_contact(path, item)
+    if kind == 'resume':
+        return save_resume_version(path, item)
     collections = {'job': 'jobs', 'position': 'positions', 'experience': 'experiences', 'credential': 'credentials'}
-    if kind not in collections or not isinstance(item, dict) or type(item.get('id')) is not int:
+    if kind not in collections or type(item.get('id')) is not int:
         raise ValueError('Provide a valid editor record.')
     initialize(path)
     with closing(connect(path)) as conn, immediate_transaction(conn):
         owner = _owner(conn)
         existing = next((record for record in _read_data(conn, owner)[collections[kind]] if record['id'] == item['id']), None)
         if existing is None:
+            if kind == 'job' and conn.execute(
+                'SELECT 1 FROM job_posting_versions WHERE user_id=? AND id=?', (owner, item['id']),
+            ).fetchone():
+                raise LookupError('This record changed. Reload it before saving your edits.')
             raise LookupError('This record is no longer available in the workspace.')
         if item.get('revision') != existing['revision']:
             raise ValueError('This record changed. Reload it before saving your edits.')
@@ -187,22 +240,27 @@ def _save_job(conn, owner, item, existing):
     if any(type(key) is not int or key not in existing_ids for key in supplied_ids) or len(set(supplied_ids)) != len(supplied_ids):
         raise ValueError('A criterion is unavailable or appears more than once.')
     values = []
-    for c in criteria:
+    for ordinal, c in enumerate(criteria, start=1):
+        label = f'Criterion {ordinal}'
         kind = c.get('kind')
         priority = c.get('priority')
         if kind not in ('responsibility', 'requirement', 'credential') or priority not in ('required', 'preferred', 'unspecified'):
-            raise ValueError('Select a valid criterion kind and priority.')
+            raise ValueError(f'{label}: Select a valid criterion kind and priority.')
         months = c.get('min_experience_months')
         if months is not None and (type(months) is not int or months < 1 or kind == 'credential'):
-            raise ValueError('Experience months must be a positive integer for non-credential criteria.')
+            raise ValueError(f'{label}: Experience months must be a positive integer for non-credential criteria.')
         credential_kind = c.get('credential_kind') or None
         if credential_kind not in (None, 'degree', 'certification', 'license', 'certificate', 'other'):
-            raise ValueError('Select a valid credential kind.')
+            raise ValueError(f'{label}: Select a valid credential kind.')
         key = _optional(c, 'credential_key')
         issuer_name = _optional(c, 'credential_issuer')
         if kind != 'credential' and (credential_kind or key or issuer_name):
-            raise ValueError('Credential details require a credential criterion.')
-        values.append((_required(c, 'content'), kind, priority, months, credential_kind, key, issuer_name))
+            raise ValueError(f'{label}: Credential details require a credential criterion.')
+        try:
+            content = _required(c, 'content')
+        except ValueError as error:
+            raise ValueError(f'{label}: {error}') from error
+        values.append((content, kind, priority, months, credential_kind, key, issuer_name))
     org = organization(conn, owner, _optional(item, 'organization'))
     old = conn.execute('SELECT * FROM job_posting_versions WHERE user_id=? AND id=?', (owner, item['id'])).fetchone()
     version_id = conn.execute('''

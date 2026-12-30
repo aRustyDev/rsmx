@@ -31,12 +31,15 @@ REAL_TOOL_NAMES = {
     "preview_job_posting", "save_job_posting", "preview_career_history",
     "save_career_history", "run_job_match", "get_match_report",
     "open_resumx_editor", "get_editor_data", "save_editor_item", "review_imported_job_description",
+    "get_resume_version", "get_job_version",
+    "preview_resume_import", "save_resume_import", "get_resume_bullet", "review_resume_bullet",
 }
 
 
 def _render_widget(path):
     """Inline local assets so the MCP host can render a self-contained resource."""
     html = path.read_text(encoding="utf-8")
+    is_report = path != EDITOR_PATH
     for name in ("theme", path.stem):
         assets = (
             ("css", "style", f'<link rel="stylesheet" href="../css/{name}.css">'),
@@ -46,13 +49,33 @@ def _render_widget(path):
             if html.count(reference) != 1:
                 raise ValueError(f"Expected one {name}.{folder} reference in {path.name}")
             source = (PUBLIC_DIR / folder / f"{name}.{folder}").read_text(encoding="utf-8")
-            html = html.replace(reference, f"<{tag}>\n{source}</{tag}>", 1)
+            attributes = ' id="report-styles"' if is_report and name == path.stem and tag == "style" else ""
+            html = html.replace(reference, f"<{tag}{attributes}>\n{source}</{tag}>", 1)
+    if is_report:
+        html = _embed_report_workspace(html)
     return html
 
 
+def _embed_report_workspace(html):
+    """Preload the editor so Home can switch views within the report's MCP connection."""
+    workspace = EDITOR_PATH.read_text(encoding="utf-8")
+    markup = workspace.split("<!-- workspace-markup:start -->", 1)[1].split("<!-- workspace-markup:end -->", 1)[0]
+    styles = (PUBLIC_DIR / "css" / "editor.css").read_text(encoding="utf-8")
+    report_script = (PUBLIC_DIR / "js" / "report_view.js").read_text(encoding="utf-8")
+    editor_script = (PUBLIC_DIR / "js" / "editor.js").read_text(encoding="utf-8")
+
+    html = html.replace("</head>", f'<style id="workspace-styles" media="not all">\n{styles}</style>\n</head>', 1)
+    html = html.replace("</main>", f'</main>\n<div id="workspace-shell" hidden>{markup}</div>', 1)
+    html = html.replace('<script src="../js/report_view.js"></script>', f"<script>\n{report_script}</script>", 1)
+    return html.replace("</body>", f"<script>\n{editor_script}</script>\n</body>", 1)
+
+
 def _real_tools():
+    from .bullet_review import BULLET_READ_SCHEMA, BULLET_REVIEW_SCHEMA
     from .intake import CAREER_PREVIEW_SCHEMA, IMPORTED_JOB_SCHEMA, JOB_PREVIEW_SCHEMA, SAVE_SCHEMA
-    from .editor import EDITOR_READ_SCHEMA, EDITOR_SAVE_SCHEMA
+    from .editor import EDITOR_READ_SCHEMA, EDITOR_SAVE_SCHEMA, JOB_READ_SCHEMA
+    from .resume_editor import RESUME_READ_SCHEMA
+    from .resume_import import PREVIEW_SCHEMA, SAVE_RESUME_IMPORT_SCHEMA
 
     definitions = [
         ("preview_job_posting", "Preview job postings", "Validate proposed posting fields and source excerpts for review.", JOB_PREVIEW_SCHEMA, True),
@@ -63,13 +86,26 @@ def _real_tools():
          {"type": "object", "properties": {"job_version_id": {"type": "integer", "minimum": 1}, "as_of_date": {"type": "string", "format": "date"}}, "required": ["job_version_id"], "additionalProperties": False}, False),
         ("get_match_report", "Open a saved match report", "Read a previously saved criterion-by-criterion report.",
          {"type": "object", "properties": {"match_run_id": {"type": "integer", "minimum": 1}}, "required": ["match_run_id"], "additionalProperties": False}, True),
-        ("open_resumx_editor", "Open the rsmx editor", "Open an interactive window to edit jobs and career history or export saved résumé versions.", EDITOR_READ_SCHEMA, True),
+        ("open_resumx_editor", "Open the rsmx editor", "Open an interactive window to edit jobs, career history, and résumés.", EDITOR_READ_SCHEMA, True),
         ("review_imported_job_description", "Review an imported job description",
          "Open an unsaved review of a job posting already read with a browser tool. "
          "Supply the source URL, original posting text, title, and criteria with exact source excerpts.",
          IMPORTED_JOB_SCHEMA, True),
-        ("get_editor_data", "Load editor data", "Load saved job postings, career history, and résumé version choices for the editor.", EDITOR_READ_SCHEMA, True),
-        ("save_editor_item", "Save editor changes", "Save a job posting or career record edited in the rsmx window.", EDITOR_SAVE_SCHEMA, False),
+        ("get_editor_data", "Load editor data", "Load saved jobs, career records, contact details, and résumés for the editor.", EDITOR_READ_SCHEMA, True),
+        ("get_job_version", "Read a job posting version", "Load a saved posting revision, its criteria, and its original source.", JOB_READ_SCHEMA, True),
+        ("get_resume_version", "Read a résumé version", "Load the sections, profile, and target job for a saved résumé version.", RESUME_READ_SCHEMA, True),
+        ("preview_resume_import", "Preview a résumé import",
+         "Extract reviewable data from an uploaded PDF, DOCX, or UTF-8 TXT résumé. Send its filename and base64 bytes, "
+         "or the original extracted text. Review the fields, source excerpts, and notices before saving.", PREVIEW_SCHEMA, True),
+        ("save_resume_import", "Save a reviewed résumé import",
+         "After user confirmation, save the reviewed résumé draft, contact fields, and reusable bullets. "
+         "Optionally send corrected fields and the source indices of included bullets.", SAVE_RESUME_IMPORT_SCHEMA, False),
+        ("get_resume_bullet", "Read a résumé bullet", "Read a saved bullet, its original résumé excerpts, and its confirmed Experience links.",
+         BULLET_READ_SCHEMA, True),
+        ("review_resume_bullet", "Confirm résumé bullet evidence",
+         "After user confirmation, link a bullet to existing confirmed Experience or create and link a sourced Experience entry. "
+         "Reuse the same request ID when retrying a review.", BULLET_REVIEW_SCHEMA, False),
+        ("save_editor_item", "Save editor changes", "Save a job, career record, contact details, or a new résumé version.", EDITOR_SAVE_SCHEMA, False),
     ]
     return [types.Tool(
         name=name, title=title, description=description, inputSchema=schema,
@@ -97,6 +133,24 @@ def _real_tools():
 
 
 def _call_real_tool(intake, database_path, name, arguments):
+    if name == "preview_resume_import":
+        from .resume_import import preview_resume_import
+        return preview_resume_import(intake, arguments)
+    if name == "save_resume_import":
+        from .resume_import import save_resume_import
+        return save_resume_import(intake, arguments)
+    if name == "get_resume_bullet":
+        from .bullet_review import get_resume_bullet
+        return get_resume_bullet(database_path, arguments["bullet_id"])
+    if name == "review_resume_bullet":
+        from .bullet_review import review_resume_bullet
+        return review_resume_bullet(database_path, arguments)
+    if name == "get_job_version":
+        from .editor import get_job_version
+        return get_job_version(database_path, arguments["job_version_id"])
+    if name == "get_resume_version":
+        from .resume_editor import get_resume_version
+        return get_resume_version(database_path, arguments["resume_version_id"])
     if name == "review_imported_job_description":
         from .intake import review_imported_job_description
         return review_imported_job_description(arguments)

@@ -20,6 +20,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate
 
 from .intake import _owner
 from .migrate import connect, initialize
+from .resume_editor import composed_paragraphs, read_composition, section_paragraphs
 
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -39,8 +40,19 @@ class ResumeVersion:
     bullets: tuple[str, ...]
     credentials: tuple[str, ...]
     rendered_text: str
+    sections: dict | None = None
+    composition: dict | None = None
 
     def paragraphs(self):
+        if self.composition is not None:
+            yield from composed_paragraphs(self.sections, self.composition)
+            return
+        if self.sections is not None:
+            if any(self.sections.values()):
+                yield from section_paragraphs(self.sections)
+            else:
+                yield "body", self.rendered_text
+            return
         if not (self.intro or self.bullets or self.credentials):
             yield "body", self.rendered_text
             return
@@ -64,6 +76,13 @@ def _read_version(conn, owner, version_id):
     """, (owner, version_id)).fetchone()
     if version is None:
         raise ValueError("Résumé version was not found.")
+    sections = conn.execute("""
+        SELECT about_me, summary, professional_history, educational_history, skills
+        FROM resume_version_details WHERE user_id = ? AND resume_version_id = ?
+    """, (owner, version_id)).fetchone()
+    if sections is not None:
+        return ResumeVersion(version["name"], version["version_no"], None, (), (),
+                             version["rendered_text"], dict(sections), read_composition(conn, owner, version_id))
     bullets = conn.execute("""
         SELECT b.content FROM resume_version_bullets vb
         JOIN resume_bullets b ON b.user_id = vb.user_id AND b.id = vb.bullet_id

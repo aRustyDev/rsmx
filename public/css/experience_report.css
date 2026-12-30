@@ -15,4 +15,5 @@ li::marker { color: var(--accent); font-weight: 650; }
 .distance { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) {
   .row { grid-template-columns: minmax(0, 1fr); }
+  .distance { text-align: end; }
 }

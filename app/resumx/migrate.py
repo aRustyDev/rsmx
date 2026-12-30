@@ -16,6 +16,8 @@ MIGRATIONS = (
     "003_baseline_catch_up",
     "004_match_run_snapshots",
     "005_experience_queue",
+    "006_resume_editor",
+    "007_resume_import",
 )
 CATCH_UP_INDEXES = (
     "job_posting_versions_by_source",

@@ -255,12 +255,33 @@ Paste résumé text or career notes and ask the assistant to use `preview_career
 
 Ask the assistant to call `run_job_match` with the saved job version ID. If indexing is still pending, retry after it completes. The report shows each criterion, a conservative status, and relevant evidence or suggested experience. `get_match_report` reopens a saved report using its run ID. Source text and embeddings are saved in the local workspace database. Pasted text and excerpts returned by tools are visible to the assistant and its host.
 
+### Import a résumé
+
+Open the rsmx editor, choose **Resume**, then select **Import résumé**. Choose a text-based PDF, Word (.docx), or UTF-8 text (.txt) file up to 5 MiB. Review the contact information, summary, skills, and selected bullets before saving. The preview flags sections and excerpts it could not place, and the supported material can still be imported. A PDF with scanned pages may need a text or Word copy for those pages.
+
+The import fills empty **Me → About → Contact info** fields and keeps the reviewed contact details on the saved résumé. Reopening the same source takes you to its saved résumé. An updated source creates a separate résumé and reuses matching bullets where their context agrees.
+
+In **Me → Bullets**, open a bullet to see its source. Link it to existing Experience or enter a description of what you did and confirm a new Experience entry. Confirmed Experience is queued for job-match indexing.
+
+From chat, use `preview_resume_import` with the uploaded filename and base64 file bytes. Hosts that can read attachments as text can supply that text with the filename. After review and confirmation, use `save_resume_import` with the returned draft ID. Use `get_resume_bullet` to review sources and `review_resume_bullet` to confirm the Experience links.
+
 ### Export a résumé
 
 Open the rsmx editor, choose **Résumés**, and select the version you want. Click **Export**, then choose **Word (.docx)** or **PDF (.pdf)**. Your MCP host handles the download and chooses the save location. Export requires a host with MCP Apps file downloads.
 
-The export includes the version’s saved intro, ordered bullets, and linked credentials. Older versions with only saved text export that text. Versions must already exist in the workspace database.
+Imported versions export their saved contact information, résumé sections, and formatted bullets in order. Earlier versions export their saved sections, linked records, or stored text.
 
 ### Customize the MCP App theme
 
 Edit `public/css/theme.css` to change the displayed brand name (`--brand-name`), palette, and typography across the reports and editor. Restart the MCP server to load the edited assets. [UI source guide](public/README.md)
+
+### Run the browser regression test
+
+Install Chromium for Playwright once, then run the browser suite from the repo root.
+
+```sh
+uv run --locked --with playwright==1.58.0 python -m playwright install chromium
+uv run --locked --with playwright==1.58.0 python -m unittest discover -s tests/browser -v
+```
+
+The test runs the MCP editor in Chromium against a temporary SQLite database with fictional job postings and a simulated import host. Embedding work is stubbed.

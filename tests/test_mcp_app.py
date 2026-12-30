@@ -61,7 +61,8 @@ class MatchReportTests(IsolatedAsyncioTestCase):
                     "preview_job_posting", "save_job_posting", "preview_career_history",
                     "save_career_history", "run_job_match", "get_match_report",
                     "open_resumx_editor", "get_editor_data", "save_editor_item",
-                    "review_imported_job_description"})
+                    "review_imported_job_description", "get_job_version", "get_resume_version",
+                    "preview_resume_import", "save_resume_import", "get_resume_bullet", "review_resume_bullet"})
                 tool = tools[TOOL_NAME]
                 self.assertTrue(tool.annotations.readOnlyHint)
                 uri = AnyUrl(tool.meta["ui"]["resourceUri"])

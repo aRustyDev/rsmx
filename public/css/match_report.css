@@ -21,7 +21,8 @@ summary {
 summary::-webkit-details-marker { display: none; }
 summary::before { content: ""; border: solid var(--accent); border-width: 0 2px 2px 0;
   width: .45rem; height: .45rem; transform: translateY(-.12em) rotate(-45deg); }
+summary:dir(rtl)::before { transform: translateY(-.12em) rotate(135deg); }
 details[open] summary::before { transform: translateY(-.15em) rotate(45deg); }
 summary:focus-visible { border-radius: 3px; }
 .distance { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
-.evidence { color: var(--ink); padding: .45rem 0 0 1rem; }
+.evidence { color: var(--ink); padding-block-start: .45rem; padding-inline-start: 1rem; }
