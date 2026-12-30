@@ -120,6 +120,15 @@ class ResumeExtractionTests(TestCase):
         self.assertTrue(data["notices"])
         self.assertFalse(data["history"])
 
+    def test_flags_unfamiliar_plain_text_heading_and_keeps_other_sections(self):
+        text = RESUME.replace("Interests\n", "\nOUTSIDE ACTIVITIES\n").replace(
+            "Portland, OR", "Portland, OR | 4155550188",
+        ).replace("Education\nBSc, Example University", "Education\n\nEXAMPLE STATE UNIVERSITY\nBSc in Computing")
+        data = extract_resume({"filename": "resume.txt", "text": text})
+        self.assertEqual(data["contact"]["phone"], "4155550188")
+        self.assertEqual(data["sections"]["educational_history"], "EXAMPLE STATE UNIVERSITY\nBSc in Computing")
+        self.assertEqual(data["notices"][-1]["excerpt"], "Competitive knitting")
+
 
 class ResumeImportStorageTests(TestCase):
     def setUp(self):

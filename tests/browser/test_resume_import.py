@@ -28,11 +28,21 @@ Community theatre
 
 class ResumeImportBrowserTests(IsolatedAsyncioTestCase):
     async def test_upload_review_compose_and_confirm_bullet_evidence(self):
-        with TemporaryDirectory() as temporary, patch("resumx.bullet_review.start_worker"):
+        with (TemporaryDirectory() as temporary, patch("resumx.bullet_review.start_worker"),
+              patch("resumx.intake.index_single_posting")):
             path = Path(temporary) / "workspace.db"
             async with (async_playwright() as playwright,
                         create_connected_server_and_client_session(create_server(path)) as client):
                 browser = await playwright.chromium.launch()
+                posting = await client.call_tool("preview_job_posting", {"postings": [{
+                    "text": "Build data pipelines.", "title": "Pipeline Engineer",
+                    "criteria": [{"kind": "requirement", "content": "Build data pipelines.",
+                                  "source_quote": "Build data pipelines."}],
+                }]})
+                saved_job = await client.call_tool("save_job_posting", {
+                    "draft_id": posting.structuredContent["draft_id"], "confirmed": True,
+                })
+                self.assertFalse(saved_job.isError, saved_job.content)
                 page = await browser.new_page(viewport={"width": 1000, "height": 900})
                 calls = []
                 editor = await open_editor(page, client, calls)
@@ -71,6 +81,16 @@ class ResumeImportBrowserTests(IsolatedAsyncioTestCase):
                 await expect(dialog.get_by_text("This résumé has already been imported.")).to_be_visible()
                 await button(dialog, "Open saved résumé").click()
                 await expect(editor.get_by_role("heading", name="Data résumé", exact=True)).to_be_visible()
+                await button(editor, "rsmx home").click()
+
+                await button(editor, "Jobs").click()
+                await button(editor, "Pipeline Engineer").click()
+                await button(editor, "Apply").click()
+                await dialog.get_by_label("Starting point").select_option(label="Use default · Data résumé")
+                await button(dialog, "Create résumé").click()
+                await expect(editor.get_by_role("heading", name="Pipeline Engineer résumé", exact=True)).to_be_visible()
+                await button(editor, "Professional history").click()
+                await expect(editor.get_by_text("Built a pipeline.", exact=True)).to_be_visible()
                 await button(editor, "rsmx home").click()
                 await button(editor, "Me").click()
                 await button(editor, "Bullets").click()

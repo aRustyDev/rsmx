@@ -45,18 +45,19 @@ UNMAPPED_HEADINGS = {"awards", "honors", "honours", "awards and honors", "intere
 PROJECT_HEADINGS = {"projects", "personal projects", "selected projects", "technical projects"}
 BULLET = re.compile(r"^\s*(?:[•●◦▪‣∙·\uf0b7\uf0a7]\s*|[-–—*+]\s+|\d{1,2}[.)]\s+)(?=\S)")
 EMAIL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[^\W\d_]{2,}", re.UNICODE)
-PHONE = re.compile(r"(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)|\d{2,4})[ .-]\d[\d .-]{4,}\d(?:\s*(?:x|ext\.?)\s*\d+)?", re.I)
+PHONE = re.compile(r"(?:\+?\d{10,15}|(?:\+\d{1,3}[ .-]?)?(?:\(\d{2,4}\)|\d{2,4})[ .-]"
+                   r"\d[\d .-]{4,}\d)(?:\s*(?:x|ext\.?)\s*\d+)?", re.I)
 WEB = re.compile(r"(?:https?://|www\.|linkedin\.com/|github\.com/)\S+", re.I)
 CITY = re.compile(r"[^\W\d_][\w .’'-]+,\s*(?:[A-Z]{2,3}|[A-Z][\w .’'-]+)(?:\s+\d{4,6})?$")
-DATE_RANGE = re.compile(
-    r"\b(?:[A-Z][a-z]{2,8}\s+)?(?:19|20)\d{2}\s*(?:[–—-]|\bto\b)\s*"
-    r"(?:(?:[A-Z][a-z]{2,8}\s+)?(?:19|20)\d{2}|present|current|now)\b", re.I,
-)
+MONTH = (r"(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
+         r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+)?")
+YEAR = r"(?:19|20)\d{2}(?:-\d{2})?"
+DATE_RANGE = re.compile(rf"\b{MONTH}{YEAR}\s*(?:[–—-]|\bto\b)\s*(?:{MONTH}{YEAR}|present|current|now)\b", re.I)
 ROLE = re.compile(r"\b(engineer|developer|manager|director|analyst|specialist|designer|consultant|"
                   r"coordinator|assistant|intern|lead|researcher|scientist|officer|architect|technician|"
                   r"administrator|supervisor|associate|president|founder|educator|teacher|writer)\b", re.I)
 CONTACT_LABELS = {"name": "full_name", "full name": "full_name", "email": "email", "e-mail": "email",
-                  "phone": "phone", "mobile": "phone", "location": "location", "address": "location",
+                  "phone": "phone", "mobile": "phone", "tel": "phone", "location": "location", "address": "location",
                   "website": "website", "portfolio": "website", "linkedin": "website", "github": "website"}
 
 
@@ -119,9 +120,8 @@ def _word_paragraphs(container):
 def _word_numbering(paragraph):
     style = paragraph.style
     formatting = paragraph._p.pPr
-    if formatting is not None and formatting.numPr is not None:
-        if formatting.numPr.numId is None or formatting.numPr.numId.val:
-            return True
+    if formatting is not None and formatting.numPr is not None and formatting.numPr.numId is not None:
+        return formatting.numPr.numId.val != 0
     return style is not None and (style.name.startswith(("List Bullet", "List Number"))
                                   or (style.element.pPr is not None and style.element.pPr.numPr is not None))
 
@@ -297,29 +297,44 @@ def _history_heading(line):
             or (len(line.split()) <= 9 and bool(ROLE.search(line)) and line[-1:] not in ".!?"))
 
 
+def _isolated_heading(line, section, following):
+    if section == "educational_history" and re.search(
+        r"\b(university|college|institute|academy|school|bachelor|master|degree|certificate)\b", line, re.I,
+    ):
+        return False
+    if section == "professional_history" and (
+        _history_heading(line) or BULLET.match(following) or _history_heading(following.strip())
+    ):
+        return False
+    label = line.rstrip(":").strip()
+    return (2 <= len(label.split()) <= 6 and not BULLET.match(line)
+            and bool(re.fullmatch(r"[^\W\d_][\w &/’-]*", label))
+            and (label.isupper() or line.endswith(":")))
+
+
 def _parse(text, notices):
     contact = dict.fromkeys(CONTACT_FIELDS, "")
     sections = {key: [] for key in ("about_me", "summary", "skills", "educational_history")}
     history, bullets, headers = [], [], []
     section, section_label = "contact", "Header"
-    lines = [(match.start(), match[0]) for match in re.finditer(r"[^\n]+", text)]
+    lines = [(match.start(), match[0]) for match in re.finditer(r"[^\n]+", text) if match[0].strip()]
     previous_end = 0
-    number = 0
     active_bullet = None
-    for start, raw in lines:
+    project_heading = None
+    for number, (start, raw) in enumerate(lines, 1):
         value = raw.strip()
-        if not value:
-            continue
-        number += 1
         same_paragraph = "\n\n" not in text[previous_end:start].replace(" ", "").replace("\t", "")
         previous_end = start + len(raw)
         heading, label, inline = _heading(value, section, number == 1)
+        following = lines[number][1] if number < len(lines) else ""
+        if (not heading and not same_paragraph and section not in ("contact", "unmapped", "skills")
+                and _isolated_heading(value, section, following)):
+            heading, label = "unmapped", value.rstrip(":").strip()
         if heading:
             section, section_label = heading, label
             active_bullet = None
             headers = []
-            if heading == "professional_history" and label.casefold() in PROJECT_HEADINGS:
-                history.append({"text": label})
+            project_heading = label if heading == "professional_history" and label.casefold() in PROJECT_HEADINGS else None
             if not inline:
                 if heading == "unmapped":
                     notices.append(_notice("unsupported_section", f"Review the “{label}” section.", value,
@@ -337,6 +352,9 @@ def _parse(text, notices):
         elif section != "professional_history":
             sections[section].append(value)
         else:
+            if project_heading:
+                history.append({"text": project_heading})
+                project_heading = None
             marker = BULLET.match(raw)
             if marker:
                 # Keep the exact span against the extracted source text, including wrapped lines.
