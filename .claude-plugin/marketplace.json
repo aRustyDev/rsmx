@@ -1,0 +1,14 @@
+{
+  "name": "rsmx",
+  "description": "Local career evidence and résumé tools",
+  "owner": {
+    "name": "rsmx"
+  },
+  "plugins": [
+    {
+      "name": "rsmx",
+      "source": "./",
+      "description": "Local career evidence, job matches, and résumé editing"
+    }
+  ]
+}

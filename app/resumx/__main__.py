@@ -317,10 +317,33 @@ def demo_experience():
 
 def main():
     parser = argparse.ArgumentParser(description="Set up and check the rsmx workspace")
-    parser.add_argument("command", choices=("init", "embed-pending", "demo", "demo-experience"))
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, help_text in (
+        ("init", "Initialize or upgrade the workspace database"),
+        ("embed-pending", "Index pending records"),
+        ("demo", "Show the fictional résumé match"),
+        ("demo-experience", "Show the fictional experience ranking"),
+        ("plugin-mcp", "Start the MCP server for the configured plugin workspace"),
+    ):
+        commands.add_parser(name, help=help_text)
+    setup_parser = commands.add_parser("setup", help="Configure the workspace shared by both plugins")
+    setup_options = setup_parser.add_mutually_exclusive_group()
+    setup_options.add_argument("--workspace", type=Path, help="Select an existing or empty workspace folder")
+    setup_options.add_argument("--status", action="store_true", help="Show the configured workspace and database")
+    setup_options.add_argument("--mcp-config", action="store_true", help="Print a stdio server entry using the absolute uv path")
     args = parser.parse_args()
     try:
-        if args.command == "demo":
+        if args.command == "setup":
+            from .plugin_workspace import setup
+
+            setup(args, lambda: {
+                model["name"]: model["digest"] for model in ollama_request("/api/tags").get("models", [])
+            })
+        elif args.command == "plugin-mcp":
+            from .plugin_workspace import launch
+
+            return launch()
+        elif args.command == "demo":
             demo()
         elif args.command == "demo-experience":
             demo_experience()

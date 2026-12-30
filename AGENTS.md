@@ -6,6 +6,7 @@ Keep schema changes in `data/schema/`. Use temporary databases when testing chan
 
 ## rsmx skills
 
+- [rsmx](.agents/skills/rsmx/SKILL.md) — Use to set up or check the shared plugin workspace and open the editor.
 - [Using rsmx MCP App](.agents/skills/using-resumx-mcp-app/SKILL.md) — Use for demos, editing records, reviewing imports, and running or reopening match reports.
 - [rsmx Architecture](.agents/skills/resumx-architecture/SKILL.md) — Use to organize career evidence, interpret what a match supports, or compare saved and fresh reports.
 - [Developing rsmx](.agents/skills/developing-resumx/SKILL.md) — Use to change or test the Python app, MCP tools, views, matching, or SQLite schema.

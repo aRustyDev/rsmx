@@ -16,6 +16,26 @@ If you already ran the rsmx demo, skip to [the local MCP App setup](#8-use-the-l
 | [`docs/`](docs/README.md) | mdBook and schema diagrams |
 | [`public/`](public/README.md) | MCP App views and their shared theme |
 
+## Install the plugin
+
+Use the same GitHub repository in either local coding app. The plugin includes the rsmx entry skill, MCP workflow, architecture, and development skills.
+
+- **Claude Code**. In a local session, run `/plugin install rsmx --marketplace aRustyDev/rsmx`. Run `/rsmx setup`, then reload the plugin or reopen the session to connect the server. [Claude Code plugin installation](https://code.claude.com/docs/en/plugins/install#add-a-marketplace-and-install-in-one-command)
+- **Codex**. Run `codex plugin marketplace add aRustyDev/rsmx`, then install **rsmx** from the Plugins directory. In a **This computer** chat, select `$rsmx`, add `setup`, and send. Open a new local chat to connect the server. [Codex marketplace setup](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli)
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and start [Ollama](https://ollama.com/download) before setup. The first setup uses an existing rsmx workspace you select or creates one at `~/rsmx`. Both plugins read `~/.rsmx/workspace.json` and use the same SQLite file on this computer. Setup reports the workspace and database paths. Installing the second plugin reuses that binding.
+
+If you prefer to run setup from a checked-out repository, use these commands from its root. Supply the existing workspace folder with `--workspace` if you want setup to use it.
+
+```sh
+uv run --no-project --python 3.12 python -m rsmx setup --workspace .
+uv run --no-project --python 3.12 python -m rsmx setup --status
+```
+
+If the desktop app cannot start `uv`, restart the app after installing it. If its launcher still cannot find `uv`, run `uv run --no-project --python 3.12 python -m rsmx setup --mcp-config` to print a server entry with the absolute executable path. Use that entry in the host's manual MCP settings and disable the plugin's bundled **rsmx** server in that host to keep one connection. See the [manual setup](#8-use-the-local-mcp-app).
+
+If you move a workspace, run setup with `--workspace` and the new path, then restart both MCP connections. An existing `data/resumx.sqlite3` remains the active database when `data/sqlite.db` is absent.
+
 ## 1. Open the workspace with your assistant
 
 Keep the entire rsmx folder together. If you received it as a ZIP file, extract it first.

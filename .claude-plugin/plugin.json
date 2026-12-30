@@ -1,0 +1,11 @@
+{
+  "name": "rsmx",
+  "version": "0.1.0",
+  "description": "Local career evidence, job matches, and résumé editing",
+  "author": {
+    "name": "aRustyDev"
+  },
+  "repository": "https://github.com/aRustyDev/rsmx",
+  "skills": "./.agents/skills/",
+  "mcpServers": "./packaging/claude-mcp.json"
+}

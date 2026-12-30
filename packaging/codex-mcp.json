@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "rsmx": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "--directory",
+        "${PLUGIN_ROOT}",
+        "run",
+        "--offline",
+        "--no-project",
+        "--python",
+        "3.12",
+        "python",
+        "-m",
+        "rsmx",
+        "plugin-mcp"
+      ]
+    }
+  }
+}
