@@ -9,30 +9,31 @@
 </head>
 <body>
   <main>
-    <p id="status" role="status">Waiting for the fictional experience report…</p>
+    <p class="brand"><button type="button" class="brand-home" data-brand data-home aria-label="rsmx home" disabled></button> · Fictional experience report</p>
+    <p id="report-status" role="status">Waiting for the fictional experience report…</p>
     <article id="report" hidden aria-labelledby="report-heading">
       <header>
-        <p class="brand"><span data-brand></span> · Fictional experience report</p>
         <h1 id="report-heading">Experience rankings</h1>
       </header>
       <section class="criterion" aria-labelledby="criterion-heading">
-        <h2 id="criterion-heading">Job criterion · <span id="job-title"></span></h2>
-        <p id="criterion"></p>
-        <p id="profile"></p>
+        <h2 id="criterion-heading">Job criterion · <bdi id="job-title"></bdi></h2>
+        <p id="criterion" dir="auto"></p>
+        <p id="profile"><bdi dir="ltr"></bdi></p>
       </section>
-      <p class="metric-note" id="metric-note">Exact cosine distance, shown to six decimal places. Lower is closer.</p>
+      <p class="metric-note" id="metric-note"><bdi dir="ltr">Exact cosine distance, shown to six decimal places. Lower is closer.</bdi></p>
       <ol id="rankings" aria-label="Ranked experience entries" aria-describedby="metric-note"></ol>
     </article>
     <template id="experience-row">
       <li>
         <div class="row">
-          <p class="entry"></p>
-          <data class="distance"></data>
+          <p class="entry" dir="auto"></p>
+          <data class="distance"><bdi dir="ltr"></bdi></data>
         </div>
       </li>
     </template>
   </main>
   <script src="../js/theme.js"></script>
+  <script src="../js/report_view.js"></script>
   <script src="../js/experience_report.js"></script>
 </body>
 </html>

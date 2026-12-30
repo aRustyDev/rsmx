@@ -1,5 +1,6 @@
 import struct
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
@@ -8,6 +9,7 @@ from mcp.shared.memory import create_connected_server_and_client_session
 
 from resumx.__main__ import process_pending
 from resumx.mcp_app import create_server
+from resumx.migrate import connect
 
 
 class RealMcpFlowTests(IsolatedAsyncioTestCase):
@@ -16,13 +18,22 @@ class RealMcpFlowTests(IsolatedAsyncioTestCase):
             path = Path(directory) / 'resumx.sqlite3'
             async with create_connected_server_and_client_session(create_server(path)) as client:
                 posting = {
-                    'text': 'Use SQL to analyze data.',
+                    'text': 'Use SQL to analyze data. Python is required. R is preferred.',
                     'title': 'Data analyst',
                     'source_url': 'https://example.com/jobs/analyst',
-                    'criteria': [{
-                        'kind': 'requirement', 'content': 'Use SQL', 'source_quote': 'Use SQL',
-                    }],
+                    'criteria': [
+                        {'kind': 'requirement', 'content': 'Use SQL', 'source_quote': 'Use SQL'},
+                        {
+                            'kind': 'requirement', 'content': 'Use Python', 'source_quote': 'Python is required.',
+                            'priority': 'required',
+                        },
+                        {
+                            'kind': 'requirement', 'content': 'Use R', 'source_quote': 'R is preferred.',
+                            'priority': 'preferred',
+                        },
+                    ],
                 }
+                priorities = ['unspecified', 'required', 'preferred']
                 invalid = await client.call_tool('review_imported_job_description', {
                     'posting': posting | {'source_url': 'file:///posting.txt'},
                 })
@@ -37,12 +48,18 @@ class RealMcpFlowTests(IsolatedAsyncioTestCase):
 
                 review = await client.call_tool('review_imported_job_description', {'posting': posting})
                 self.assertFalse(review.isError, review.content)
-                self.assertEqual(review.structuredContent, {'imported_job': posting, 'issues': []})
+                expected = posting | {'criteria': [
+                    posting['criteria'][0] | {'priority': 'unspecified'}, *posting['criteria'][1:],
+                ]}
+                self.assertEqual(review.structuredContent, {'imported_job': expected, 'issues': []})
                 self.assertFalse(path.exists())
 
                 edited = review.structuredContent['imported_job'] | {'title': 'Analyst'}
                 preview = await client.call_tool('preview_job_posting', {'postings': [edited]})
                 self.assertTrue(preview.structuredContent['valid'])
+                self.assertEqual(
+                    [item['priority'] for item in preview.structuredContent['postings'][0]['criteria']], priorities,
+                )
                 saved = await client.call_tool('get_editor_data', {})
                 self.assertEqual(saved.structuredContent['jobs'], [])
 
@@ -56,6 +73,27 @@ class RealMcpFlowTests(IsolatedAsyncioTestCase):
                 self.assertEqual(job['title'], 'Analyst')
                 self.assertEqual(job['source_url'], posting['source_url'])
                 self.assertEqual(job['source_text'], posting['text'])
+                self.assertEqual([item['priority'] for item in job['criteria']], priorities)
+
+                with patch('resumx.editor.index_single_posting'):
+                    updated = await client.call_tool('save_editor_item', {
+                        'kind': 'job', 'item': job | {'title': 'Senior Analyst'},
+                    })
+                self.assertFalse(updated.isError, updated.content)
+                old = await client.call_tool('get_job_version', {'job_version_id': job['id']})
+                self.assertFalse(old.isError, old.content)
+                self.assertEqual(old.structuredContent['item']['title'], 'Analyst')
+                self.assertEqual([item['version_no'] for item in old.structuredContent['item']['versions']], [2, 1])
+
+                with closing(connect(path)) as conn, conn:
+                    conn.execute('INSERT INTO users(id) VALUES (2)')
+                # Bind the reader to a different owner than the saved posting.
+                with patch('resumx.editor._owner', return_value=2):
+                    foreign = await client.call_tool('get_job_version', {'job_version_id': job['id']})
+                    missing = await client.call_tool('get_job_version', {'job_version_id': 999})
+                self.assertTrue(foreign.isError)
+                self.assertTrue(missing.isError)
+                self.assertEqual(foreign.content[0].text, missing.content[0].text)
 
     async def test_review_save_match_and_reopen(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -69,6 +107,7 @@ class RealMcpFlowTests(IsolatedAsyncioTestCase):
                         }],
                     }]})
                     self.assertFalse(preview.isError, preview.content)
+                    self.assertEqual(preview.structuredContent['postings'][0]['criteria'][0]['priority'], 'unspecified')
                     saved_job = await client.call_tool('save_job_posting', {
                         'draft_id': preview.structuredContent['draft_id'], 'confirmed': True,
                     })

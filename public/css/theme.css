@@ -45,3 +45,19 @@ h1 {
 
 button, input, select, textarea { color: inherit; font: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.brand-home {
+  appearance: none;
+  min-block-size: 24px;
+  border: 0;
+  border-radius: 4px;
+  padding: 0.15em 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.brand-home:is(:hover, :focus-visible):enabled {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

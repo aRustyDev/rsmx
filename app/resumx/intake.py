@@ -18,8 +18,10 @@ def obj(properties, required=()):
 S = {'type': 'string', 'minLength': 1}
 I = {'type': 'integer', 'minimum': 1}
 QUOTE = {'source_quote': S, 'source_start': {'type': 'integer', 'minimum': 0}}
+DEFAULT_CRITERION_PRIORITY = 'unspecified'
 CRITERION = obj({'kind': {'enum': ['responsibility', 'requirement', 'credential']},
-    'priority': {'enum': ['required', 'preferred', 'unspecified']}, 'content': S,
+    'priority': {'enum': ['required', 'preferred', DEFAULT_CRITERION_PRIORITY],
+                 'default': DEFAULT_CRITERION_PRIORITY}, 'content': S,
     'min_experience_months': I, 'credential_kind': {'enum': ['degree', 'certification', 'license', 'certificate', 'other']},
     'credential_key': S, 'credential_issuer': S, **QUOTE}, ('kind', 'content', 'source_quote'))
 JOB_FIELDS = {'text': S, 'title': S, 'organization': S, 'source_url': S,
@@ -80,7 +82,7 @@ def source_span(text, item, label, issues):
     item['source_end'] = start + len(quote)
 
 
-def _review_job_postings(postings):
+def _review_job_postings(postings, *, include_source_spans=True):
     postings = deepcopy(postings)
     issues = []
     for index, job in enumerate(postings):
@@ -88,7 +90,9 @@ def _review_job_postings(postings):
             issues.append(f'Posting {index + 1}: text, title and criteria are required')
         for number, criterion in enumerate(job['criteria']):
             label = f'Posting {index + 1}, criterion {number + 1}'
-            source_span(job['text'], criterion, label, issues)
+            criterion.setdefault('priority', DEFAULT_CRITERION_PRIORITY)
+            source_span(job['text'], criterion if include_source_spans else criterion.copy(),
+                        label, issues)
             if not criterion['content'].strip():
                 issues.append(f'{label}: content is required')
             if criterion['kind'] == 'credential' and criterion.get('min_experience_months'):
@@ -103,8 +107,8 @@ def review_imported_job_description(args):
     url = urlsplit(posting['source_url'])
     if url.scheme not in ('http', 'https') or not url.hostname or url.username is not None:
         raise ValueError('Enter an HTTP or HTTPS posting URL without embedded credentials.')
-    _, issues = _review_job_postings([posting])
-    return {'imported_job': posting, 'issues': issues}
+    reviewed, issues = _review_job_postings([posting], include_source_spans=False)
+    return {'imported_job': reviewed[0], 'issues': issues}
 
 
 def organization(conn, user_id, name):
@@ -112,6 +116,20 @@ def organization(conn, user_id, name):
         return None
     row = conn.execute('SELECT id FROM organizations WHERE user_id = ? AND name = ? ORDER BY id LIMIT 1', (user_id, name)).fetchone()
     return row[0] if row else conn.execute('INSERT INTO organizations(user_id, name) VALUES (?, ?) RETURNING id', (user_id, name)).fetchone()[0]
+
+
+def write_confirmed_experience(conn, user_id, position, item, source_id):
+    if position is not None and not conn.execute(
+        'SELECT 1 FROM positions WHERE user_id=? AND id=?', (user_id, position),
+    ).fetchone():
+        raise ValueError('Position does not belong to this workspace.')
+    return conn.execute('''
+        INSERT INTO experience_items (
+            user_id, position_id, kind, content, start_date, end_date, source_document_id,
+            source_start, source_end, confirmed_at
+        ) VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id
+    ''', (user_id, position, item['kind'], item['content'], item.get('start_date'), item.get('end_date'),
+          source_id, item['source_start'], item['source_end'])).fetchone()[0]
 
 
 class IntakeService:
@@ -244,7 +262,7 @@ class IntakeService:
             for ordinal, criterion in enumerate(job['criteria']):
                 issuer = organization(conn, user_id, criterion.get('credential_issuer'))
                 criterion_ids.append(conn.execute('INSERT INTO job_criteria(user_id,job_posting_version_id,ordinal,kind,priority,content,min_experience_months,credential_kind,credential_key,credential_issuer_id,source_start,source_end) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
-                    (user_id, version_id, ordinal, criterion['kind'], criterion.get('priority', 'unspecified'), criterion['content'], criterion.get('min_experience_months'), criterion.get('credential_kind'), criterion.get('credential_key'), issuer, criterion['source_start'], criterion['source_end'])).fetchone()[0])
+                    (user_id, version_id, ordinal, criterion['kind'], criterion['priority'], criterion['content'], criterion.get('min_experience_months'), criterion.get('credential_kind'), criterion.get('credential_key'), issuer, criterion['source_start'], criterion['source_end'])).fetchone()[0])
             results.append({'job_posting_id': posting_id, 'job_version_id': version_id, 'version_no': version_no, 'criterion_ids': criterion_ids})
         return {'postings': results}
 
@@ -257,9 +275,7 @@ class IntakeService:
             positions.append(conn.execute('INSERT INTO positions(user_id,organization_id,title,summary,start_date,end_date,is_current) VALUES (?,?,?,?,?,?,?) RETURNING id', (user_id, org, item['title'], item.get('summary'), item.get('start_date'), item.get('end_date'), item.get('is_current'))).fetchone()[0])
         for item in career.get('experiences', []):
             position = positions[item['position_index']] if 'position_index' in item else item.get('position_id')
-            if position and not conn.execute('SELECT 1 FROM positions WHERE user_id=? AND id=?', (user_id, position)).fetchone():
-                raise ValueError('Position does not belong to this workspace.')
-            experiences.append(conn.execute('INSERT INTO experience_items(user_id,position_id,kind,content,start_date,end_date,source_document_id,source_start,source_end,confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id', (user_id, position, item['kind'], item['content'], item.get('start_date'), item.get('end_date'), source_id, item['source_start'], item['source_end'])).fetchone()[0])
+            experiences.append(write_confirmed_experience(conn, user_id, position, item, source_id))
         for item in career.get('credentials', []):
             issuer = organization(conn, user_id, item.get('issuer'))
             credentials.append(conn.execute('INSERT INTO credentials(user_id,issuer_organization_id,kind,name,credential_key,description,issued_on,expires_on,status,source_document_id,confirmed_at) VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) RETURNING id', (user_id, issuer, item['kind'], item['name'], item.get('credential_key'), item.get('description'), item.get('issued_on'), item.get('expires_on'), item.get('status'), source_id)).fetchone()[0])

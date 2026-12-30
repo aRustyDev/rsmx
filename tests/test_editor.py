@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from resumx.editor import get_editor_data, save_editor_item
+from resumx.editor import get_editor_data, get_job_version, save_editor_item
 from resumx.intake import IntakeService
 from resumx.migrate import connect
 
@@ -48,6 +48,16 @@ class EditorTests(TestCase):
         result = save_editor_item(self.path, 'job', draft)['item']
         self.assertNotEqual(result['id'], job['job_version_id'])
         self.assertEqual(result['source_text'], 'Build pipelines')
+        self.assertEqual(result['versions'], [
+            {'id': result['id'], 'version_no': 2},
+            {'id': job['job_version_id'], 'version_no': 1},
+        ])
+        previous = get_job_version(self.path, job['job_version_id'])['item']
+        self.assertEqual(previous['job_posting_id'], result['job_posting_id'])
+        self.assertEqual(previous['versions'], result['versions'])
+        self.assertEqual(previous['title'], 'Engineer')
+        self.assertEqual([c['content'] for c in previous['criteria']], ['Build pipelines'])
+        self.assertEqual([entry['id'] for entry in get_editor_data(self.path)['jobs']], [result['id']])
         self.assertEqual(result['criteria'][0]['source_start'], 0)
         self.assertIsNone(result['criteria'][1]['source_start'])
         with connect(self.path) as conn:

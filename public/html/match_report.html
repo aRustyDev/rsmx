@@ -9,32 +9,33 @@
 </head>
 <body>
   <main>
-    <p id="status" role="status">Waiting for the fictional match report…</p>
+    <p class="brand"><button type="button" class="brand-home" data-brand data-home aria-label="rsmx home" disabled></button> · Fictional match report</p>
+    <p id="report-status" role="status">Waiting for the fictional match report…</p>
     <article id="report" hidden aria-labelledby="job-title">
       <header>
-        <p class="brand"><span data-brand></span> · Fictional match report</p>
-        <h1 id="job-title"></h1>
+        <h1 id="job-title"><bdi></bdi></h1>
       </header>
       <section class="requirement" aria-labelledby="requirement-heading">
         <h2 id="requirement-heading">Job requirement</h2>
-        <p id="criterion"></p>
+        <p id="criterion" dir="auto"></p>
       </section>
       <section aria-labelledby="rankings-heading">
         <h2 id="rankings-heading" class="rankings-heading">Ranked résumés</h2>
-        <p class="metric-note">Lower cosine distance indicates a closer match. Expand a result to see its evidence.</p>
+        <p class="metric-note"><bdi dir="ltr">Lower cosine distance indicates a closer match. Expand a result to see its evidence.</bdi></p>
         <ol id="rankings"></ol>
       </section>
     </article>
     <template id="candidate-template">
       <li>
         <details>
-          <summary><strong></strong><span class="distance"></span></summary>
-          <p class="evidence"></p>
+          <summary><strong dir="auto"></strong><bdi class="distance" dir="ltr"></bdi></summary>
+          <p class="evidence" dir="auto"></p>
         </details>
       </li>
     </template>
   </main>
   <script src="../js/theme.js"></script>
+  <script src="../js/report_view.js"></script>
   <script src="../js/match_report.js"></script>
 </body>
 </html>
